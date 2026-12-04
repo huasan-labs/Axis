@@ -113,8 +113,9 @@ open build/Axis.app   # 启动 Axis
 - **全局呼出 / 隐藏**：默认 **`⌃ ⌥ Space`**，一键全显隐所有活跃窗口（精准恢复隐藏前可见集合），可在「看板 → 显示 / 隐藏快捷键 → 自定义…」或偏好设置（**`⌘,`**）中录制任意组合。
 - **状态栏常驻与 Dock 切换**：系统顶部状态栏始终常驻 T 型图标（左键显隐窗口，右键完整菜单）；在「偏好设置 (`⌘,`)」中可勾选隐藏 Dock 图标。
 - **内联编辑与右键菜单**：双击任意区块（或聚焦后按 **`F2`**）直接编辑；窗口任意位置**右键**可快速编辑当前区块、打开源文件（**`⌘E`**）、隐藏看板或打开偏好设置（**`⌘,`**）；右下角 45° 斜线提示可自由缩放并自动记忆窗口尺寸。
-- **AI Agent 零门槛协作与 DIY 定制**：
-  - 安装包已内置 `AXIS-FORMAT.md` 与 `AGENTS.md`，在菜单栏或偏好设置（**`⌘,`**）点击 **「复制 AI Agent 协作提示词」**，即可一键复制当前文件路径与完整格式规范，直接粘贴给 Codex / Claude Code / AGY / WorkBuddy 维护你的看板（不会与 Vault 已有 `AGENTS.md` 冲突）。
+- **AI Agent 零门槛协作、配套 Skill 与 DIY 定制**：
+  - 安装包已内置 `AXIS-FORMAT.md` 与 `AGENTS.md`，在菜单栏或偏好设置（**`⌘,`**）点击 **「复制 AI 生成提示词」**，即可一键复制当前文件路径与完整格式规范，直接粘贴给 ChatGPT / Gemini / Codex / Claude Code / AGY 维护你的看板。
+  - **官方配套 Skill（[skills/axis-board](skills/axis-board/SKILL.md)）**：复制到 `~/.agents/skills/axis-board/`（或 `~/.claude/skills/axis-board/`）后，直接对 AI 说「把这个文档转成 Axis 看板」即可按语义自动匹配 `mermaid` 闭环、`t-chart`、进度条与 `<details>` 折叠，无需每次手动描述格式。
   - 下载源码后 DIY 魔改主题、布局或区块 → 阅读 [AGENTS.md](AGENTS.md)。
 
 ---

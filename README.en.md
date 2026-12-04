@@ -113,8 +113,9 @@ Use **Import Theme…** to load any `.json` file overriding CSS tokens from [the
 - **Toggle anywhere**: Default **`⌃ ⌥ Space`** toggles all active windows at once (restoring the exact visible set), or record your own under **Board → Show / Hide Shortcut → Custom…** or **Settings (`⌘,`)**.
 - **Always-on menu bar icon & Dock toggle**: The T-axis icon stays in your macOS menu bar at all times (left-click to toggle, right-click for menu); optionally hide the Dock icon in **Settings (`⌘,`)**.
 - **Inline editing & context menu**: Double-click any section (or focus and press **`F2`**) to edit; **right-click** anywhere to edit the current block, open the source Markdown (**`⌘E`**), hide the board, or open **Settings (`⌘,`)**; drag the bottom-right 45° grip to resize with persistent window memory.
-- **Zero-friction AI Agent integration & DIY**:
-  - `AXIS-FORMAT.md` and `AGENTS.md` are bundled right inside `Axis.app`. Click **Copy AI Agent Prompt** in the Board menu or **Settings (`⌘,`)** to copy your exact board path + Markdown schema for Codex, Claude Code, AGY, or WorkBuddy (never collides with your Vault's `AGENTS.md`).
+- **Zero-friction AI Agent integration, Companion Skill & DIY**:
+  - `AXIS-FORMAT.md` and `AGENTS.md` are bundled right inside `Axis.app`. Click **Copy AI Prompt** in the Board menu or **Settings (`⌘,`)** to copy your exact board path + Markdown schema for ChatGPT, Gemini, Codex, Claude Code, or AGY.
+  - **Official Companion Skill ([skills/axis-board](skills/axis-board/SKILL.md))**: Copy into `~/.agents/skills/axis-board/` (or `~/.claude/skills/axis-board/`) so your AI agent can automatically map any note's semantics to `mermaid` loops, `t-chart`, progress bars, and `<details>` drawers on command.
   - Forking and customizing Axis source code → see [AGENTS.md](AGENTS.md).
 
 ---
