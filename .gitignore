@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+build/
+axis-handoff/
+*.md
+!README.md
+!Example.md
+!AGENTS.md
+private/
+data/
