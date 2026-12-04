@@ -6,7 +6,7 @@
 
 ## 当前进度
 
-2026-12-04 · 已安装支持直接编辑、自定义分类和中英文界面的版本。正式 Markdown 已备份并迁移，与完整看板按区块同序；区块双击编辑已安装，9 项 XCTest 全部通过。
+2026-12-04 · **v0.1.1 已公开发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。已完成三段式视觉重构、8 套高对比主题 + JSON 导入、原生 App Icon、首次引导、按月冷热归档（10/10 XCTest 通过）、常驻状态栏图标、统一设置弹窗（`⌘,`）、右键上下文菜单、右下角 45° 缩放斜线与窗口尺寸记忆；本机 `/Applications/Axis.app`（1.4 MB）已安装运行，`.build` 缓存已清理。
 
 ## 关键技术决策
 
@@ -86,3 +86,12 @@
 - **左上角 `Axis` 菜单与统一设置弹窗**（`Sources/Axis/main.swift`、`index.html`、`style.css`、`board.js`、`language.js`）：补齐「关于 Axis」「设置… (`⌘,`)」「隐藏 Axis (`⌘H`)」；新增 `#appSettings` 偏好设置弹窗集中管理文件、归档目录、快捷键与系统开关；右键菜单同步加入「隐藏看板」与「偏好设置…」。
 - **更新日志**：新增 [CHANGELOG.md](CHANGELOG.md) 并纳入 Git 跟踪。
 - **验证**：`node --check` 与 `swift test`（10/10）全部通过，`./scripts/build.sh` 重新打包签名并覆盖安装到 `/Applications/Axis.app` 运行，`.build` 缓存已清理。
+
+## 公开发布 `v0.1.1` 与 Homebrew Tap 上线
+
+- **开源仓库与双语文档**：在 `huasan-labs` 组织下创建公开仓库 `https://github.com/huasan-labs/Axis`，完成隐私脱敏核查、10 个 GitHub Topics 配置，以及按 `push-github` 规范重写的中英双语 [README.md](README.md) / [README.en.md](README.en.md)（含 Windows 版 Issue 入口，不含收款码）。
+- **Release 与 Homebrew Cask**：发布 `v0.1.1` Release（`Axis-0.1.1.zip` 1.0 MB，验证 `HTTP/2 200`），同步创建并更新 `https://github.com/huasan-labs/homebrew-tap` 的 `Casks/axis.rb`；用户可直接通过 `brew install --cask --no-quarantine huasan-labs/tap/axis` 安装。
+- **下一步接续动作**：
+  1. 截图并嵌入 `README.md` / `README.en.md` 展示深浅色主题界面（示范数据已准备好，产品介绍底稿已存至外置草稿箱）。
+  2. 后续如继续迭代新功能，发版时同步更新 `Info.plist`、`CHANGELOG.md`、GitHub Release 及 `huasan-labs/homebrew-tap/Casks/axis.rb`。
+  3. 待主号 `huasanai` 解封后，将其添加为 `huasan-labs` 组织 Owner 即可无缝接管，所有仓库与 Homebrew 地址零变更。
