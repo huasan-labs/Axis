@@ -123,60 +123,67 @@ function change(op,payload,revision = state.revision) {
   busy = true;
   send(op,{revision,sourceID:($('editor').open || $('settings').open) ? editSource : state.sourceID,...payload});
 }
-let tipTimer = null, tipHideTimer = null, tipTarget = null, tipX = 0, tipY = 0;
-function hideTip() {
-  clearTimeout(tipTimer);
-  clearTimeout(tipHideTimer);
-  tipTimer = null;
-  tipHideTimer = null;
-  tipTarget = null;
-  $('hoverTip').classList.remove('show');
+function closeContextMenu() {
+  $('contextMenu').hidden = true;
 }
-function placeTip(x, y) {
-  const tip = $('hoverTip');
-  const pad = 10;
-  const w = tip.offsetWidth || 160;
-  const h = tip.offsetHeight || 28;
-  const left = Math.min(Math.max(pad, x - w / 2), window.innerWidth - w - pad);
-  const top = y - h - 14 < pad ? y + 16 : y - h - 14;
-  tip.style.left = left + 'px';
-  tip.style.top = top + 'px';
-}
-document.addEventListener('mouseover', e => {
-  const el = e.target.closest('[data-tip]');
-  if(!el) { hideTip(); return; }
-  if(el === tipTarget) return;
-  hideTip();
-  tipTarget = el;
-  tipX = e.clientX; tipY = e.clientY;
-  tipTimer = setTimeout(() => {
-    if(!tipTarget || !document.body.contains(tipTarget)) return;
-    const tip = $('hoverTip');
-    tip.textContent = tipTarget.dataset.tip;
-    placeTip(tipX, tipY);
-    tip.classList.add('show');
-    tipHideTimer = setTimeout(() => {
-      tip.classList.remove('show');
-      tipHideTimer = null;
-    }, 5000);
-  }, 420);
-});
-document.addEventListener('mousemove', e => {
-  tipX = e.clientX; tipY = e.clientY;
-  if($('hoverTip').classList.contains('show')) placeTip(tipX, tipY);
-});
-document.addEventListener('mousedown', hideTip);
-document.addEventListener('scroll', hideTip, true);
-document.addEventListener('mouseleave', hideTip);
+function openContextMenu(x, y, targetEl) {
+  const menu = $('contextMenu');
+  menu.replaceChildren();
+  const addItem = (label, onClick, kbd = '', primary = false) => {
+    const btn = node('button', '');
+    btn.type = 'button';
+    btn.className = primary ? 'ctx-item ctx-primary' : 'ctx-item';
+    btn.setAttribute('role', 'menuitem');
+    btn.append(node('span', label));
+    if(kbd) { const k = node('span', kbd); k.className = 'ctx-kbd'; btn.append(k); }
+    btn.onclick = () => { closeContextMenu(); onClick(); };
+    menu.append(btn);
+  };
+  const addSep = () => { const s = node('div', ''); s.className = 'ctx-sep'; menu.append(s); };
 
-function editable(block, open) {
-  block.dataset.tip = t('双击编辑，或聚焦后按 F2');
+  const editableEl = targetEl?.closest?.('.editable');
+  if(editableEl && editableEl._editOpen) {
+    const lbl = editableEl._editLabel ? editableEl._editLabel() : t('编辑此区块');
+    addItem(lbl, () => { if(state && !busy) editableEl._editOpen(); }, 'F2', true);
+    addSep();
+  }
+  addItem(t('在文本编辑器打开 Markdown'), () => send('source'), '⌘E');
+  addItem(t('选择 Markdown 文件…'), () => send('choose'), '⌘O');
+  addItem(t('选择归档目录…'), () => send('chooseArchive'));
+  addSep();
+  addItem(t('自定义全局快捷键…'), () => openShortcutDialog(state?.key), state?.key || '');
+  addItem(t('数据位置与使用引导…'), () => window.openOnboarding({sourcePath: state?.sourcePath, archivePath: state?.archivePath}));
+
+  menu.hidden = false;
+  const pad = 8;
+  const w = menu.offsetWidth || 220;
+  const h = menu.offsetHeight || 200;
+  menu.style.left = Math.min(Math.max(pad, x), window.innerWidth - w - pad) + 'px';
+  menu.style.top = Math.min(Math.max(pad, y), window.innerHeight - h - pad) + 'px';
+}
+document.addEventListener('contextmenu', e => {
+  if(e.target.closest('input,textarea,select')) return;
+  e.preventDefault();
+  closeThemeMenu();
+  openContextMenu(e.clientX, e.clientY, e.target);
+});
+document.addEventListener('click', e => {
+  if(!$('contextMenu').hidden && !e.target.closest('#contextMenu')) closeContextMenu();
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') { closeContextMenu(); closeThemeMenu(); }
+});
+document.addEventListener('scroll', closeContextMenu, true);
+window.addEventListener('blur', closeContextMenu);
+
+function editable(block, open, labelFn) {
   block.tabIndex = 0;
   block.classList.add('editable');
+  block._editOpen = open;
+  block._editLabel = labelFn;
   block.ondblclick = event => {
     if(event.target.closest('button,input,select,textarea,a,label,form')) return;
     event.stopPropagation();
-    hideTip();
     if(state && !busy) open();
   };
   block.onkeydown = event => {
@@ -184,7 +191,6 @@ function editable(block, open) {
     if(event.key !== 'Enter' && event.key !== 'F2') return;
     event.preventDefault();
     event.stopPropagation();
-    hideTip();
     if(state && !busy) open();
   };
 }
@@ -203,7 +209,7 @@ function actions() {
     }
     const category = node('section','');
     category.className = 'category-block';
-    editable(category, () => manageCategory(group));
+    editable(category, () => manageCategory(group), () => t('管理分类') + ' · ' + categoryName(group));
     const head = node('div',''); head.className = 'category-head';
     const count = node('span', String(items.length)); count.className = 'cat-count';
     head.append(node('h3', categoryName(group)), count);
@@ -221,7 +227,7 @@ function actions() {
       };
       const more = node('button','···'); more.title = t('编辑、排序或删除'); more.setAttribute('aria-label',more.title+' '+task.text);
       more.onclick = () => edit(task,items);
-      editable(row, () => edit(task,items));
+      editable(row, () => edit(task,items), () => t('编辑行动'));
       row.append(box,node('span',task.text),more); category.append(row);
     }
   }
@@ -251,7 +257,7 @@ function records() {
     const row = node('div',''); row.className = 'row';
     if(record.line >= 0) {
       const undo = node('button',t('撤销')); undo.onclick = () => change('undo',{line:record.line});
-      editable(row, () => edit(record,[]));
+      editable(row, () => edit(record,[]), () => t('编辑完成记录'));
       row.append(node('small',record.stamp.slice(11)+' · '+categoryName(record.group)),node('span',record.text),undo);
     } else {
       const badge = node('span',t('已归档')); badge.className = 'archived-badge';
@@ -293,7 +299,6 @@ function render(next) {
   const total = done+next.tasks.length;
   $('count').textContent = done+'/'+total;
   $('progress').style.width = (total ? done/total*100 : 0)+'%';
-  $('file').textContent = next.file; $('key').textContent = next.key;
   $('category').replaceChildren(...options(next.categories,$('category').value));
 
   const loop = next.hasLoop ? next.loop : ['学习','实践','反馈','认知升级'].map(t);
@@ -301,7 +306,6 @@ function render(next) {
   $('loopSummary').textContent = loop.slice(0,2).join(' → ') + (loop.length > 2 ? '…' : '');
   $('miniDetail').hidden = !$('miniGoal').textContent;
   actions();
-  for(const block of document.querySelectorAll('.editable')) block.dataset.tip = t('双击编辑，或聚焦后按 F2');
   if(next.sourcePath) $('obPath').textContent = next.sourcePath;
   if(next.archivePath) $('obArchivePath').textContent = next.archivePath;
   if(next.showOnboarding && !$('onboarding').open && !$('editor').open && !$('settings').open) {
@@ -346,7 +350,6 @@ function openShortcutDialog(currentLabel) {
   $('shortcutCapture').focus();
 }
 window.openShortcutRecorder = openShortcutDialog;
-$('key').onclick = () => openShortcutDialog(state?.key);
 $('shortcutCapture').addEventListener('keydown', e => {
   e.preventDefault();
   e.stopPropagation();
@@ -388,7 +391,7 @@ function edit(task,siblings) {
   $('editGroup').value = task.group; $('up').disabled = siblings[0] === task; $('down').disabled = siblings.at(-1) === task;
   $('editor').showModal();
 }
-for(const k of ['pin','compact','full','source']) $(k).onclick = () => send(k);
+for(const k of ['pin','compact','full']) $(k).onclick = () => send(k);
 document.querySelector('header').addEventListener('mousedown', e => {
   if(e.button !== 0 || e.target.closest('button,input,select,a,.theme-menu')) return;
   send('drag');
@@ -439,13 +442,14 @@ function editSection(section, focusKey) {
   if(focusKey) $('settingsFields').querySelector('[data-field="'+focusKey+'"]').focus();
 }
 for(const block of document.querySelectorAll('[data-section]')) {
-  editable(block, () => editSection(block.dataset.section));
+  const sec = block.dataset.section;
+  editable(block, () => editSection(sec), () => t('编辑') + ' · ' + t(sec));
 }
-editable($('focus'), () => editSection('T 型能力图', '当前重点补齐的能力'));
-editable($('miniFocus'), () => editSection('六个维度', '当前重点补齐的能力'));
-editable($('miniDetail'), () => editSection(state.fields['阶段目标'] ? '阶段目标' : '六个维度'));
-editable($('taskHeader'), () => manageCategory());
-editable($('todo'), () => manageCategory());
+editable($('focus'), () => editSection('T 型能力图', '当前重点补齐的能力'), () => t('编辑') + ' · ' + t('当前突破口'));
+editable($('miniFocus'), () => editSection('六个维度', '当前重点补齐的能力'), () => t('编辑') + ' · ' + t('当前突破口'));
+editable($('miniDetail'), () => editSection(state.fields['阶段目标'] ? '阶段目标' : '六个维度'), () => t('编辑') + ' · ' + t('阶段目标'));
+editable($('taskHeader'), () => manageCategory(), () => t('管理分类'));
+editable($('todo'), () => manageCategory(), () => t('管理分类'));
 function manageCategory(group) {
   beginSettings('管理分类');
   const action = document.createElement('select');

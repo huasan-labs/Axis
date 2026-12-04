@@ -138,11 +138,6 @@
         </details>
       </div>
     </main>
-
-    <footer>
-      <button id="source" title="用文本编辑打开 Markdown">◇ <span id="file">本地 Markdown</span> ↗</button>
-      <button id="key" type="button" title="自定义全局快捷键"></button>
-    </footer>
   </div>
 
   <dialog id="editor">
@@ -190,7 +185,8 @@
       <p class="ob-note">默认紧跟主文件同级的 Archive 目录，天然兼容 Obsidian 与云同步，也可随时在「看板 → 选择归档目录…」自定义。</p>
     </div>
     <ul class="ob-tips">
-      <li>双击任意区块或聚焦后按 F2 即可直接编辑内容。</li>
+      <li>双击任意区块、聚焦后按 F2，或右键菜单即可编辑内容。</li>
+      <li>右键空白或任意区域可快速打开源文件、切换文件或修改快捷键。</li>
       <li>全局快捷键（默认 ⌃ ⌥ Space）随时呼出或隐藏看板。</li>
     </ul>
     <div class="actions">
@@ -211,7 +207,7 @@
     </div>
   </dialog>
 
-  <div id="hoverTip" role="tooltip" aria-hidden="true"></div>
+  <div id="contextMenu" class="context-menu" role="menu" hidden></div>
 
   <script src="language.js"></script>
   <script src="board.js"></script>

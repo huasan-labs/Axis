@@ -89,9 +89,9 @@ Use **Import Theme…** to load any `.json` file overriding CSS tokens from [the
 
 ## Everyday Workflow & Shortcuts
 
-- **Toggle anywhere**: Default **`⌃ ⌥ Space`**, or record your own under **Board → Global Shortcut → Custom…** (or click the shortcut pill in the footer).
+- **Toggle anywhere**: Default **`⌃ ⌥ Space`**, or record your own under **Board → Global Shortcut → Custom…** or via the window right-click menu.
 - **Menu bar only mode**: Enable **Board → Menu Bar Only (Hide Dock Icon)** — left-click the menu bar T-axis icon to toggle the window, right-click for the full menu.
-- **Inline editing**: Double-click any section (or focus and press **`F2`**) to edit directly; press **`⌘E`** to open the source Markdown in an external editor.
+- **Inline editing & context menu**: Double-click any section (or focus and press **`F2`**) to edit directly; **right-click** anywhere in the window to edit the current block, open the source Markdown (**`⌘E`**), switch files (**`⌘O`**), or customize shortcuts.
 - **AI Agents & DIY customization**:
   - Letting external AI agents (e.g., an Obsidian Vault assistant) read/write your board → see [AXIS-FORMAT.md](AXIS-FORMAT.md) (avoids colliding with your Vault's `AGENTS.md`).
   - Forking and customizing Axis source code → see [AGENTS.md](AGENTS.md).

@@ -72,3 +72,8 @@
 - **核心归档引擎**（`Sources/AxisCore/Board.swift`、`Tests/AxisCoreTests/BoardTests.swift`）：新增 `ArchiveStore`，自动将早于最近 7 天的完成记录先原子写入同级 `Archive/YYYY-MM.md`（幂等去重），确认落盘后再从主看板 `## 完成记录` 移除；支持统一加载历史冷归档。新增回归测试 `testMonthlyArchiveMovesOldLogsAndKeepsRecentSevenDays`。
 - **归档目录自定义与合并展示**（`Sources/Axis/main.swift`、`index.html`、`board.js`、`style.css`、`language.js`）：默认使用主文件同级 `Archive/`，支持在「看板 → 选择归档目录…」与首次引导弹窗自定义目录并持久化；「完成记录」视图无缝合并近 7 天热记录与按月冷归档（冷归档显示「已归档」徽章）。
 - **验证**：`node --check` 校验通过，`swift test` 10/10 通过，`./scripts/build.sh` 打包签名通过，已重启 `build/Axis.app` 并完成本地 Git 提交（未 push）。
+
+## 交互降噪：移除悬浮气泡与底栏、新增上下文右键菜单
+
+- **零干扰悬浮与右键菜单**（`Sources/Axis/Web/index.html`、`style.css`、`board.js`、`language.js`）：彻底移除跟随鼠标弹出遮挡视线的 `#hoverTip` 气泡及底部 `<footer>` 状态栏，释放底部垂直空间；新增与当前主题融合的自定义上下文右键菜单（支持快速编辑当前区块/任务/分类、在文本编辑器打开 Markdown、选择文件/归档目录、自定义全局快捷键与重开使用引导）。
+- **验证**：`node --check` 校验通过，`swift test` 10/10 通过，`./scripts/build.sh` 构建签名并覆盖安装到 `/Applications/Axis.app` 启动运行，已清理 `.build` 缓存。
