@@ -209,4 +209,42 @@ extension BoardTests {
         let text2 = String(data: appended, encoding: .utf8)!
         XCTAssertTrue(text2.contains("## 临时灵感\n- 记录一条金句"))
     }
+
+    func testWindowSessionMigrationAndPersistence() throws {
+        let suiteName = "AxisWindowSessionTest.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set("/tmp/Legacy.md", forKey: "boardPath")
+        defaults.set("/tmp/LegacyArchive", forKey: "archivePath")
+        defaults.set(false, forKey: "pinned")
+        defaults.set(true, forKey: "compact")
+        defaults.set("forest-pine", forKey: "themeId")
+
+        let migrated = WindowSession.load(from: defaults, fallbackPath: "/tmp/Fallback.md")
+        XCTAssertEqual(migrated.count, 1)
+        XCTAssertEqual(migrated[0].path, "/tmp/Legacy.md")
+        XCTAssertEqual(migrated[0].archivePath, "/tmp/LegacyArchive")
+        XCTAssertEqual(migrated[0].pinned, false)
+        XCTAssertEqual(migrated[0].compact, true)
+        XCTAssertEqual(migrated[0].themeId, "forest-pine")
+        XCTAssertEqual(migrated[0].frameName, "AxisPanel")
+        XCTAssertEqual(migrated[0].fullSizeKey, "fullPanelSize")
+        XCTAssertEqual(migrated[0].miniSizeKey, "miniPanelSize")
+
+        let second = WindowRecord(id: "w2", path: "/tmp/Second.md", pinned: true, compact: false, hidden: true, themeId: "warm-paper")
+        let duplicate = WindowRecord(id: "w3", path: "/tmp//Second.md", pinned: false, compact: true)
+        WindowSession.save([migrated[0], second, duplicate], to: defaults)
+
+        let reloaded = WindowSession.load(from: defaults, fallbackPath: "/tmp/Fallback.md")
+        XCTAssertEqual(reloaded.count, 2)
+        XCTAssertEqual(reloaded[0].path, "/tmp/Legacy.md")
+        XCTAssertEqual(reloaded[0].themeId, "forest-pine")
+        XCTAssertEqual(reloaded[1].id, "w2")
+        XCTAssertEqual(reloaded[1].themeId, "warm-paper")
+        XCTAssertEqual(reloaded[1].frameName, "AxisPanel_w2")
+        XCTAssertEqual(reloaded[1].fullSizeKey, "fullPanelSize_w2")
+        XCTAssertEqual(reloaded[1].miniSizeKey, "miniPanelSize_w2")
+        XCTAssertTrue(reloaded[1].hidden)
+    }
 }

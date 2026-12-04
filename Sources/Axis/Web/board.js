@@ -171,9 +171,14 @@ function openContextMenu(x, y, targetEl) {
   addItem(t('添加 Markdown 区块…'), () => openAppendEditor());
   addItem(t('在文本编辑器打开 Markdown'), () => send('source'), '⌘E');
   addItem(t('选择 Markdown 文件…'), () => send('choose'), '⌘O');
+  addItem(t('新建看板窗口…'), () => send('newWindow'), '⌘N');
   addItem(t('选择归档目录…'), () => send('chooseArchive'));
   addSep();
-  addItem(t('隐藏看板'), () => send('hide'), state?.key || '⌘H');
+  const multi = (state?.windowCount || 1) > 1;
+  addItem(t(multi ? '隐藏此窗口' : '隐藏看板'), () => send('hide'), multi ? '' : (state?.key || '⌘H'));
+  if(multi) {
+    addItem(t('关闭此看板窗口'), () => send('closeWindow'), '⌘W');
+  }
   addItem(t('偏好设置…'), () => openAppSettingsDialog(), '⌘,');
 
   menu.hidden = false;

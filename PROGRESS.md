@@ -6,7 +6,7 @@
 
 ## 当前进度
 
-2026-12-04 · **v2.0.0（纯 Markdown 语法驱动自由看板引擎）已正式发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。11/11 XCTest 通过，App 体积保持 **1.4 MB**，已安装至 `/Applications/Axis.app` 运行，`.build` 缓存已清理。下一阶段计划：`v2.1.0` 多窗口支持（同时打开任意多个 `.md` 独立看板）。
+2026-12-04 · **v2.1.0（多窗口独立看板 + 按页主题隔离）已正式发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。12/12 XCTest 通过，App 体积 **1.5 MB**，已安装至 `/Applications/Axis.app` 运行，`.build` 缓存已清理。下一阶段可为 `README.md` / `README.en.md` 补充实机截图或规划 `v2.2.0`。
 
 ## 关键技术决策
 
@@ -100,3 +100,15 @@
 - **零写死板块，空文件即空白画布**（`Sources/AxisCore/Board.swift`、`Sources/Axis/Web/markdown-view.js`、`index.html`、`board.js`）：彻底移除写死的「长期主轴 / 六个维度 / T 型能力图 / 每日闭环」固定壳子；`Board` 透出 `bodyMarkdown` / `bodyStartLine` 并新增无损行区间编辑 `replaceLines` 与 `appendBody`，新增回归测试 `testReplaceLinesAndAppendBodyPreserveFrontmatter`。
 - **语法 → 组件映射**：`#` 一级标题渲染 Hero 大标题、`>` 金句引语块、`- ` 要点列表（支持 `**粗体**` / `` `代码` `` / `#标签` 胶囊）、`- 键：值` 左右属性表、`- 文本 [2/4]` 或 `[65%]` 进度条、```` ```t-chart ```` 去框化 T 型能力图、```` ```mermaid ```` 内置零依赖原生 SVG 流程图/闭环图、`<details><summary>` 单行折叠参考区，以及高优先级的实体「待办主卡」（在极简模式中与顶部 `#` / `>` 一同聚焦展示）。
 - **验证**：`node --check`（3 个 JS 文件）通过，`swift test` 11/11 通过，`./scripts/build.sh` 打包签名通过（App 体积仍为 1.4 MB），已覆盖安装并启动 `/Applications/Axis.app` 待用户检查效果（暂未 push）。
+
+## v2.1.0 多窗口支持（同时打开任意多个独立 Markdown 看板）
+
+- **会话模型与无损迁移**（`Sources/AxisCore/WindowSession.swift`、`Tests/AxisCoreTests/BoardTests.swift`）：新增 `WindowRecord` 与 `WindowSession`，将多窗口清单（路径、Security-Scoped Bookmark、归档目录、置顶、极简模式、独立主题 `themeId`、独立显隐状态、独立窗口 frame key）持久化至 `UserDefaults`；首次升级自动将 v2.0.0 单窗口配置与 `AxisPanel` 坐标无损迁移为首个主窗口，并按标准化路径去重防止重复打开同一 `.md` 文件。新增回归测试 `testWindowSessionMigrationAndPersistence`。
+- **多窗口架构抽离与独立主题隔离**（`Sources/Axis/BoardWindowController.swift`、`Sources/Axis/PanelLayout.swift`、`Sources/Axis/main.swift`）：
+  - 将原单窗口 `NSPanel + WKWebView + Store + FileStamp` 抽离为独立的 `BoardWindowController`，支持按 `⌘N` 或菜单/右键「新建看板窗口…」同时打开任意多个 `.md` 独立浮窗（新窗口自动相对当前窗口错位展开，各自记忆坐标/尺寸/置顶/极简模式/主题颜色/归档目录；支持 Finder/Dock 拖入 `.md` 直接以新窗口打开）。
+  - **窗口主题互相隔离**：每个窗口在顶栏或菜单栏切换主题时仅作用于当前窗口并独立持久化（不同页面可配不同配色快速区分），互不影响；导入自定义 JSON 主题同样仅应用到当前窗口。
+  - **显隐与关闭策略**：全局快捷键与状态栏左键一键全显隐（并记忆隐藏前可见的窗口集合，再次呼出时精准恢复）；状态栏右键菜单与顶部「窗口」菜单列出所有已打开看板并支持点击单独显隐某一个窗口；关闭（`⌘W` / 红灯 / 右键「关闭此看板窗口」）在多窗口时移除该窗口并清理 `WKScriptMessageHandler` 防泄漏，仅剩最后一个窗口时退化为隐藏以保持菜单栏常驻。
+- **Web 右键菜单适配**（`Sources/Axis/Web/board.js`、`Sources/Axis/Web/language.js`）：新增「新建看板窗口… (`⌘N`)」，多窗口时自动切换为「隐藏此窗口」并显示「关闭此看板窗口 (`⌘W`)」。
+- **验证与发布**：`node --check`（3 个 JS 文件）通过，`swift test` 12/12 通过，`./scripts/build.sh` 打包签名通过（1.5 MB），已清理旧副本 `~/Applications/Axis.app` 并覆盖安装至 `/Applications/Axis.app` 实机验收通过；已完成 `v2.1.0` Release 发布、Homebrew Tap Cask 更新及中英双语 `README` / `CHANGELOG.md` 同步。
+- **下一步接续动作**：
+  1. 为 `README.md` / `README.en.md` 补充 v2.1.0 多窗口彩色看板实机截图。

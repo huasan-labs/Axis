@@ -1,20 +1,44 @@
 import AppKit
 
 enum PanelLayout {
-    static let frameName = "AxisPanel"
+    static let legacyFrameName = "AxisPanel"
 
-    static func restore(_ panel: NSPanel, compact: Bool) {
-        // Upgrade the old two-frame layout from the last active mode only.
-        if !panel.setFrameUsingName(frameName) {
-            panel.setFrameUsingName(compact ? "AxisMini" : "AxisFull")
+    static func restore(
+        _ panel: NSPanel,
+        frameName: String,
+        compact: Bool,
+        legacyPrimary: Bool,
+        cascadeFrom reference: NSRect? = nil
+    ) {
+        var restored = panel.setFrameUsingName(frameName)
+        if !restored && legacyPrimary {
+            restored = panel.setFrameUsingName(compact ? "AxisMini" : "AxisFull")
+        }
+        if !restored, let ref = reference {
+            let bounds = NSScreen.screens.first(where: { $0.visibleFrame.intersects(ref) })?.visibleFrame
+                ?? NSScreen.main?.visibleFrame
+                ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+            let w = panel.frame.width
+            let h = panel.frame.height
+            var x = ref.minX + 36
+            var y = ref.maxY - h - 28
+            if x + w > bounds.maxX { x = max(bounds.minX, ref.minX - 36) }
+            if y < bounds.minY { y = min(bounds.maxY - h, bounds.minY + 24) }
+            panel.setFrame(NSRect(x: x, y: y, width: w, height: h), display: false)
         }
         panel.setFrameAutosaveName(frameName)
     }
 
-    static func switchMode(_ panel: NSPanel, toCompact: Bool, defaults: UserDefaults) {
+    static func switchMode(
+        _ panel: NSPanel,
+        frameName: String,
+        fullKey: String,
+        miniKey: String,
+        toCompact: Bool,
+        defaults: UserDefaults
+    ) {
         let frame = panel.frame
         guard let bounds = panel.screen?.visibleFrame else { return }
-        let fullKey = "fullPanelSize", miniKey = "miniPanelSize"
         defaults.set(NSStringFromSize(frame.size), forKey: toCompact ? fullKey : miniKey)
         let stored = defaults.string(forKey: toCompact ? miniKey : fullKey).map(NSSizeFromString)
         let size = stored ?? NSSize(width: frame.width, height: toCompact ? 430 : 818)
