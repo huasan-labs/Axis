@@ -112,3 +112,4 @@
 - **验证与发布**：`node --check`（3 个 JS 文件）通过，`swift test` 12/12 通过，`./scripts/build.sh` 打包签名通过（1.5 MB），已清理旧副本 `~/Applications/Axis.app` 并覆盖安装至 `/Applications/Axis.app` 实机验收通过；已完成 `v2.1.0` Release 发布、Homebrew Tap Cask 更新及中英双语 `README` / `CHANGELOG.md` 同步。
 - **下一步接续动作**：
   1. 为 `README.md` / `README.en.md` 补充 v2.1.0 多窗口彩色看板实机截图。
+  2. **配套 Skill 同步约定**：本机 `~/.agents/skills/axis-board/SKILL.md` 已软链接指向仓库 `skills/axis-board/SKILL.md`（单点事实源）；后续迭代 `axis-board` Skill 后，记得在 Axis 仓库提交并推送更新。

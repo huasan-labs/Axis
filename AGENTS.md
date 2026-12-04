@@ -50,5 +50,6 @@ Axis is designed as a lightweight, hackable local Markdown dashboard. Use this m
 | Add new Markdown sections or fields | `Sources/AxisCore/Board.swift` + `Tests/AxisCoreTests/` | Preserve unknown headings, frontmatter, and legacy format compatibility; add XCTest cases. |
 | Change window behavior, menu bar, or shortcuts | `Sources/Axis/main.swift`, `Sources/Axis/PanelLayout.swift` | Bridge messages use `window.webkit.messageHandlers.axis.postMessage`. |
 | Replace the macOS App Icon | `Assets/AppIcon.icns`, `Info.plist`, `scripts/build.sh` | Run `touch build/Axis.app` after rebuilding to refresh Finder/Dock icon cache. |
+| Update the companion `axis-board` skill | `skills/axis-board/SKILL.md` | Keep this file as the single source of truth for the `axis-board` skill (symlinked into local agent skills so edits stay in sync with the repo). |
 
 For external AI agents that only read/write the user's `Dashboard.md` without modifying Axis source code, point them to [AXIS-FORMAT.md](AXIS-FORMAT.md) instead of this repository's `AGENTS.md`.
