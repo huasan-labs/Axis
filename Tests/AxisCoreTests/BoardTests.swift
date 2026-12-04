@@ -113,6 +113,17 @@ extension BoardTests {
         XCTAssertEqual(b.tasks[0].group, "build")
     }
 
+    func testDiagramEditsSharedFocusInOwningSection() throws {
+        let values = ["知识广度":"跨学科", "纵向能力":"写作", "当前重点补齐的能力":"访谈"]
+        for row in ["", "- 当前重点补齐的能力：旧值\n"] {
+            let original = "## T 型能力图\n- 知识广度：跨学科\n- 纵向能力：写作\n## 六个维度\n" + row
+            var board = try Board(Data(original.utf8))
+            let data = try board.updateSection("T 型能力图", values: values, items: [])
+            XCTAssertEqual(String(decoding:data,as:UTF8.self),original.dropLast(row.count) + "- 当前重点补齐的能力：访谈\n")
+            XCTAssertEqual(try Board(data).fields["当前重点补齐的能力"], "访谈")
+        }
+    }
+
     func testSectionConflictPreservesExternalEdit() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:url) }

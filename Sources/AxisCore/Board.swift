@@ -31,7 +31,7 @@ public struct Board {
     public static let defaults = ["learn", "build", "publish"]
     public static let sectionFields = [
         "长期主轴": ["主轴标题"],
-        "T 型能力图": ["知识广度", "纵向能力"],
+        "T 型能力图": ["知识广度", "纵向能力", "当前重点补齐的能力"],
         "六个维度": ["长期打磨的手艺", "当前重点补齐的能力", "学习方式", "内容生产方式", "反馈机制", "长期事业"],
         "阶段目标": ["阶段目标", "进度"]
     ]
@@ -171,7 +171,10 @@ public struct Board {
             for key in keys {
                 let row = "- " + key + "：" + values[key]!
                 if let i = fieldLines[key] { lines[i] = row }
-                else { insert(row, in: headers["主轴配置"] != nil && headers[section] == nil ? "主轴配置" : section) }
+                else {
+                    let owner = key == "当前重点补齐的能力" ? "六个维度" : section
+                    insert(row, in: headers["主轴配置"] != nil && headers[owner] == nil ? "主轴配置" : owner)
+                }
                 self = try Board(bytes)
             }
         } else {

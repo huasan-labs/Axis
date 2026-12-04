@@ -147,14 +147,15 @@ function beginSettings(section) {
   $('settingsFields').replaceChildren();
   $('settingsError').textContent = '';
 }
-function editSection(section) {
+function editSection(section, focusKey) {
   beginSettings(section);
   if(state.sectionFields[section]) {
     for(const key of state.sectionFields[section]) {
       const input = document.createElement('input');
       input.dataset.field = key;
       input.value = state.fields[key] ?? '';
-      settingField(key,input);
+      const label = section === 'T 型能力图' && key === '当前重点补齐的能力' ? '当前突破口' : key;
+      settingField(label,input);
     }
   } else {
     const area = document.createElement('textarea');
@@ -164,10 +165,13 @@ function editSection(section) {
     settingField('每行一项',area);
   }
   $('settings').showModal();
+  if(focusKey) $('settingsFields').querySelector('[data-field="'+focusKey+'"]').focus();
 }
 for(const block of document.querySelectorAll('[data-section]')) {
   editable(block, () => editSection(block.dataset.section));
 }
+editable($('focus'), () => editSection('T 型能力图', '当前重点补齐的能力'));
+editable($('miniFocus'), () => editSection('六个维度', '当前重点补齐的能力'));
 editable($('miniDetail'), () => editSection(state.fields['阶段目标'] ? '阶段目标' : '六个维度'));
 editable($('taskHeader'), () => manageCategory());
 editable($('todo'), () => manageCategory());
