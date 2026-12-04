@@ -71,7 +71,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         web.navigationDelegate = self
         panel = NSPanel(contentRect:NSRect(x:0,y:0,width:460,height:compact ? 430 : 790),styleMask:[.titled,.closable,.resizable,.miniaturizable,.nonactivatingPanel],backing:.buffered,defer:false)
         panel.isReleasedWhenClosed = false
-        panel.title = "主轴 · Axis"
+        panel.title = label("主轴 · Axis","Axis")
         panel.minSize = NSSize(width:350,height:280)
         panel.center()
         PanelLayout.restore(panel, compact: compact)
@@ -112,11 +112,22 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         var next: EventHotKeyRef?
         if hotKey != nil && prefs.integer(forKey:"hotKey") == index { return }
         let status = RegisterEventHotKey(combo.1,combo.2,EventHotKeyID(signature:0x41584953,id:1),GetApplicationEventTarget(),UInt32(kEventHotKeyExclusive),&next)
-        guard status == noErr else { alert("快捷键注册失败（\(status)）。请在「看板 → 全局快捷键」中选择其他组合。"); return }
+        guard status == noErr else { alert(label("快捷键注册失败（\(status)）。请在「看板 → 全局快捷键」中选择其他组合。", "Shortcut registration failed (\(status)). Choose another under Board → Global Shortcut.")); return }
         if let old = hotKey { UnregisterEventHotKey(old) }
         hotKey = next
         prefs.set(index,forKey:"hotKey")
         refresh(force:true)
+    }
+    var english: Bool { prefs.string(forKey: "uiLanguage") == "en" }
+    func label(_ zh: String, _ en: String) -> String { english ? en : zh }
+    func localError(_ error: Error) -> String {
+        guard english, let boardError = error as? BoardError else { return error.localizedDescription }
+        switch boardError {
+        case .stale: return "The file changed. Check the latest version and retry."
+        case .format: return "Cannot safely edit this Markdown. Check headings, fences, and encoding."
+        case .input: return "Check the value or selected item. Category names must be unique."
+        case .occupiedCategory: return "Remove only empty categories without history or notes, and keep at least one category."
+        }
     }
     func alert(_ message:String) { let a = NSAlert(); a.messageText = message; a.runModal() }
     func menus() {
@@ -129,21 +140,22 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
             let i = menu.addItem(withTitle:label,action:action,keyEquivalent:key); i.target = self; i.tag = tag
         }
         let app = submenu("Axis",bar)
-        app.addItem(withTitle:"退出 Axis",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        let menu = submenu("看板",bar)
-        item(menu,"选择 Markdown 文件…",#selector(choose),"o")
-        item(menu,"编辑当前 Markdown…",#selector(openEditor),"e")
-        item(menu,"显示 / 隐藏",#selector(toggle))
-        let keys = submenu("全局快捷键",menu)
+        app.addItem(withTitle:label("退出 Axis","Quit Axis"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        let menu = submenu(label("看板","Board"),bar)
+        item(menu,label("选择 Markdown 文件…","Choose Markdown File…"),#selector(choose),"o")
+        item(menu,label("编辑当前 Markdown…","Open Markdown in TextEdit…"),#selector(openEditor),"e")
+        item(menu,label("显示 / 隐藏","Show / Hide"),#selector(toggle))
+        let keys = submenu(label("全局快捷键","Global Shortcut"),menu)
         for (i,c) in combos.enumerated() { item(keys,c.0,#selector(keyMenu(_:)),"",i) }
-        let themes = submenu("外观",menu)
-        for (i,t) in ["跟随系统","浅色","深色"].enumerated() { item(themes,t,#selector(themeMenu(_:)),"",i) }
-        item(menu,"每天仅首次启动时自动展示",#selector(dailyMenu(_:)))
-        item(menu,"登录时启动",#selector(loginMenu(_:)))
-        let edit = submenu("编辑",bar)
-        for (t,s,k) in [("撤销","undo:","z"),("剪切","cut:","x"),("复制","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")] {
+        let themes = submenu(label("外观","Appearance"),menu)
+        for (i,t) in [label("跟随系统","System"),label("浅色","Light"),label("深色","Dark")].enumerated() { item(themes,t,#selector(themeMenu(_:)),"",i) }
+        item(menu,label("每天仅首次启动时自动展示","Show on First Launch Each Day"),#selector(dailyMenu(_:)))
+        item(menu,label("登录时启动","Launch at Login"),#selector(loginMenu(_:)))
+        let edit = submenu(label("编辑","Edit"),bar)
+        for (t,s,k) in [(label("撤销","Undo"),"undo:","z"),(label("剪切","Cut"),"cut:","x"),(label("复制","Copy"),"copy:","c"),(label("粘贴","Paste"),"paste:","v"),(label("全选","Select All"),"selectAll:","a")] {
             edit.addItem(withTitle:t,action:Selector(s),keyEquivalent:k)
         }
+        panel.title = label("主轴 · Axis", "Axis")
         NSApp.mainMenu = bar
     }
     @objc func keyMenu(_ i:NSMenuItem) { registerKey(i.tag) }
@@ -189,7 +201,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
             if let error { DispatchQueue.main.async { self.alert(error.localizedDescription) } }
         }
     }
-    func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!) { ready = true; refresh(force:true) }
+    func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!) { ready = true; send("setLanguage", english ? "en" : "zh"); refresh(force:true) }
     func webViewWebContentProcessDidTerminate(_ webView:WKWebView) { ready = false; webView.reload() }
     func send(_ name:String,_ value:Any) {
         web.callAsyncJavaScript("window[name](value)",arguments:["name":name,"value":value],in:nil,in:.page,completionHandler:nil)
@@ -217,7 +229,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
             previousStamp = stamp
             last = b.revision; day = today; lastError = ""
             func rows(_ a:[Item]) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(a)) }
-            let state:[String:Any] = ["revision":last,"sourceID":store.url.path,"fields":b.fields,"directions":b.directions,"tasks":try rows(b.tasks),"logs":try rows(b.logs),"pinned":pinned,"compact":compact,"today":day,"file":store.url.lastPathComponent,"key":hotKey == nil ? "未注册快捷键" : combos[prefs.integer(forKey:"hotKey")].0,"theme":prefs.string(forKey:"theme") ?? "system"]
+            let state:[String:Any] = ["language":english ? "en" : "zh","categories":b.categories,"sectionFields":Board.sectionFields,"loop":b.loop,"hasLoop":b.hasLoop,"revision":last,"sourceID":store.url.path,"fields":b.fields,"directions":b.directions,"tasks":try rows(b.tasks),"logs":try rows(b.logs),"pinned":pinned,"compact":compact,"today":day,"file":store.url.lastPathComponent,"key":hotKey == nil ? label("未注册快捷键","Shortcut unavailable") : combos[prefs.integer(forKey:"hotKey")].0,"theme":prefs.string(forKey:"theme") ?? "system"]
             send("render",state)
         } catch {
             if force || lastError != error.localizedDescription { lastError = error.localizedDescription; send("unavailable",lastError) }
@@ -226,6 +238,11 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let p = message.body as? [String:Any],let op = p["op"] as? String else { return }
         switch op {
+        case "language":
+            guard let lang = p["language"] as? String, ["en","zh"].contains(lang) else { return }
+            prefs.set(lang, forKey:"uiLanguage")
+            menus()
+            send("setLanguage",lang)
         case "pin": prefs.set(!pinned,forKey:"pinned"); style()
         case "compact","full":
             let mini = op == "compact"
@@ -240,10 +257,16 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
                 guard p["sourceID"] as? String == store.url.path else { throw BoardError.stale }
                 let stamp = clock.string(from:Date())
                 try store.update(revision:p["revision"] as? String ?? "") {
-                    try $0.change(op,line:p["line"] as? Int ?? -1,text:p["text"] as? String ?? "",group:p["group"] as? String ?? "",stamp:stamp)
+                    if op == "section" {
+                        return try $0.updateSection(p["group"] as? String ?? "", values: p["values"] as? [String:String] ?? [:], items: p["items"] as? [String] ?? [])
+                    }
+                    if ["addCategory","renameCategory","removeCategory"].contains(op) {
+                        return try $0.category(op, from:p["group"] as? String ?? "", to:p["text"] as? String ?? "")
+                    }
+                    return try $0.change(op,line:p["line"] as? Int ?? -1,text:p["text"] as? String ?? "",group:p["group"] as? String ?? "",stamp:stamp)
                 }
                 send("saved",op)
-            } catch { send("notice",error.localizedDescription) }
+            } catch { send("notice",localError(error)) }
         }
         refresh(force:true)
     }

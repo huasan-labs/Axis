@@ -74,3 +74,47 @@ final class BoardTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath:file.path))
     }
 }
+
+extension BoardTests {
+    func testMappedFieldsPreserveFrontmatterAndNotes() throws {
+        let metadata = "---\ntags: [dashboard]\ndescription: |\n  ## 阶段目标\n  - 进度：勿改\n---\n"
+        let original = metadata + "## 阶段目标\n- 阶段目标：旧值\n保留 #项目/课程\n- 进度：0/3\n"
+        var b = try Board(Data(original.utf8))
+        let result = try b.updateSection("阶段目标",values:["阶段目标":"新值","进度":"1/3"],items:[])
+        XCTAssertEqual(String(decoding:result,as:UTF8.self),original.replacingOccurrences(of:"旧值",with:"新值").replacingOccurrences(of:"0/3",with:"1/3"))
+        let list = try b.updateSection("每日闭环",values:[:],items:["写作","用户反馈"])
+        XCTAssertEqual(try Board(list).loop,["写作","用户反馈"])
+        XCTAssertThrowsError(try b.updateSection("长期主轴",values:["主轴标题":"a\nb"],items:[]))
+    }
+
+    func testCustomCategoriesSurviveHistoryAndUndo() throws {
+        var b = try Board(Data("## 今日待办\n- [ ] 遗留\n".utf8))
+        XCTAssertEqual(b.categories,["learn","build","publish"])
+        b = try Board(b.category("addCategory",from:"",to:"访谈"))
+        _ = try update(&b,"edit",b.tasks[0].line,"原文 #项目/课程","访谈")
+        _ = try update(&b,"done",b.tasks[0].line)
+        b = try Board(b.category("renameCategory",from:"访谈",to:"Research"))
+        XCTAssertEqual(b.logs.first?.group,"Research")
+        XCTAssertThrowsError(try b.category("removeCategory",from:"Research",to:""))
+        _ = try update(&b,"undo",b.logs[0].line)
+        XCTAssertEqual(b.tasks.first?.text,"原文 #项目/课程")
+        XCTAssertEqual(b.tasks.first?.group,"Research")
+        XCTAssertThrowsError(try b.category("renameCategory",from:"Research",to:"build"))
+        b = try Board(b.category("removeCategory",from:"build",to:""))
+        XCTAssertEqual(b.categories,["learn","publish","Research"])
+    }
+
+    func testSectionConflictPreservesExternalEdit() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at:url) }
+        let initial = Data("## 长期主轴\n- 主轴标题：学习\n".utf8)
+        try initial.write(to:url)
+        let old = try Board(initial)
+        let external = initial + Data("# 另一段\n".utf8)
+        try external.write(to:url)
+        XCTAssertThrowsError(try Store(url).update(revision:old.revision) {
+            try $0.updateSection("长期主轴",values:["主轴标题":"another"],items:[])
+        })
+        XCTAssertEqual(try Data(contentsOf:url),external)
+    }
+}

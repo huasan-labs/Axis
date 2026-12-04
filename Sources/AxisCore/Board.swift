@@ -4,6 +4,7 @@ import CryptoKit
 public enum BoardError: String, LocalizedError {
     case stale = "文件已变更，请核对最新内容后重试。"
     case format = "Markdown 格式无法安全修改，请检查重复标题、代码围栏或文件编码。"
+    case occupiedCategory = "只能删除没有待办、完成记录或备注的分类，且至少需要保留一个分类。"
     case input = "请输入单行内容，并检查所选事项。"
     public var errorDescription: String? { rawValue }
 }
@@ -27,7 +28,21 @@ public struct Board {
     private var groups = [String: Int]()
     private var groupEnds = [String: Int]()
     private var valid = true
-    public static let categories = ["学习", "实践"]
+    public static let defaults = ["learn", "build", "publish"]
+    public static let sectionFields = [
+        "长期主轴": ["主轴标题"],
+        "T 型能力图": ["知识广度", "纵向能力"],
+        "六个维度": ["长期打磨的手艺", "当前重点补齐的能力", "学习方式", "内容生产方式", "反馈机制", "长期事业"],
+        "阶段目标": ["阶段目标", "进度"]
+    ]
+    public var loop = [String]()
+    public var categories: [String] {
+        groups.isEmpty ? Self.defaults : groups.keys.sorted { groups[$0]! < groups[$1]! }
+    }
+    public var hasLoop: Bool { headers["每日闭环"] != nil }
+    private var fieldLines = [String: Int]()
+    private var listLines = [String: [Int]]()
+    private var bytes: Data { Data(lines.joined(separator: newline).utf8) }
 
     public init(_ data: Data) throws {
         guard let raw = String(data: data, encoding: .utf8) else { throw BoardError.format }
@@ -37,7 +52,12 @@ public struct Board {
         lines = normalized.components(separatedBy: "\n")
         if normalized.contains("\r") || (newline == "\r\n" && raw.replacingOccurrences(of:"\r\n",with:"").contains("\n")) { valid = false }
         var section = "", group = "待分类", fence = ""
+        var frontmatter = lines.first == "---"
         for (i, line) in lines.enumerated() {
+            if frontmatter {
+                if i > 0 && (line == "---" || line == "...") { frontmatter = false }
+                continue
+            }
             let s = line.trimmingCharacters(in: .whitespaces)
             if let first = s.first, first == "`" || first == "~" {
                 let run = String(s.prefix { $0 == first })
@@ -52,7 +72,7 @@ public struct Board {
                 ends[section] = i
                 if section == "今日待办" { groupEnds[group] = i }
                 section = s.hasPrefix("## ") ? String(s.dropFirst(3)) : ""
-                if ["主轴配置","今日待办","完成记录"].contains(section), headers[section] != nil { valid = false }
+                if (Self.sectionFields[section] != nil || ["主轴配置","中长期方向","每日闭环","今日待办","完成记录"].contains(section)), headers[section] != nil { valid = false }
                 headers[section] = i
                 group = "待分类"
             } else if section == "今日待办", s.hasPrefix("### ") {
@@ -60,11 +80,16 @@ public struct Board {
                 group = String(s.dropFirst(4))
                 if groups[group] != nil { valid = false }
                 groups[group] = i
-            } else if section == "主轴配置", s.hasPrefix("- "), let sep = s.firstIndex(of: "：") {
+            } else if (section == "主轴配置" || Self.sectionFields[section] != nil), s.hasPrefix("- "), let sep = s.firstIndex(of: "：") {
                 let key = String(s[s.index(s.startIndex, offsetBy: 2)..<sep])
+                if fieldLines[key] != nil { valid = false }
+                fieldLines[key] = i
                 fields[key] = String(s[s.index(after: sep)...])
-            } else if section == "中长期方向", let bullet = s.first, "-+*".contains(bullet) {
-                directions.append(String(s.dropFirst()).trimmingCharacters(in: .whitespaces))
+            } else if ["中长期方向","每日闭环"].contains(section), s.count >= 2,
+                      ["- ", "* ", "+ "].contains(String(s.prefix(2))) {
+                let value = String(s.dropFirst(2))
+                listLines[section, default: []].append(i)
+                if section == "每日闭环" { loop.append(value) } else { directions.append(value) }
             } else if section == "今日待办", let item = Self.match(#"^\s*[-*+]\s+\[([ xX])\]\s+(.+)$"#, line) {
                 tasks.append(Item(line:i,text:item[2],group:group,stamp:"",checked:item[1] != " "))
             } else if section == "完成记录", let item = Self.match(#"^- \[x\] (\d{4}-\d\d-\d\d \d\d:\d\d) · (.*?) · (.+)$"#, line) {
@@ -74,7 +99,7 @@ public struct Board {
         let end = lines.last == "" ? lines.count - 1 : lines.count
         ends[section] = end
         if section == "今日待办" { groupEnds[group] = end }
-        if !fence.isEmpty { valid = false }
+        if !fence.isEmpty || frontmatter { valid = false }
     }
 
     private static func match(_ pattern: String, _ s: String) -> [String]? {
@@ -100,12 +125,18 @@ public struct Board {
         let title = text.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !title.contains(where: { $0.isNewline }) else { throw BoardError.input }
         let t = tasks.first { $0.line == line }
+        if ["add","edit"].contains(op), groups.isEmpty, Self.defaults.contains(group) {
+            for key in Self.defaults {
+                insert("### " + key, in: "今日待办")
+                self = try Board(bytes)
+            }
+        }
         switch op {
         case "add":
-            guard !title.isEmpty, Self.categories.contains(group) else { throw BoardError.input }
+            guard !title.isEmpty, categories.contains(group) else { throw BoardError.input }
             insert("- [ ] " + title,in:"今日待办",group:group)
         case "edit":
-            guard let t, !title.isEmpty, group == t.group || Self.categories.contains(group) else { throw BoardError.input }
+            guard let t, !title.isEmpty, group == t.group || categories.contains(group) else { throw BoardError.input }
             if group == t.group { lines[line] = String(lines[line].dropLast(t.text.count)) + title }
             else { insertThenRemove("- [\(t.checked ? "x" : " ")] " + title,section:"今日待办",group:group,line:line) }
         case "delete":
@@ -127,6 +158,64 @@ public struct Board {
         default: throw BoardError.input
         }
         return Data(lines.joined(separator:newline).utf8)
+    }
+
+    public mutating func updateSection(_ section: String, values: [String: String], items: [String]) throws -> Data {
+        guard valid else { throw BoardError.format }
+        if let keys = Self.sectionFields[section] {
+            guard Set(keys) == Set(values.keys), values.values.allSatisfy({ !$0.contains(where: \.isNewline) }) else { throw BoardError.input }
+            for key in keys {
+                let row = "- " + key + "：" + values[key]!
+                if let i = fieldLines[key] { lines[i] = row }
+                else { insert(row, in: headers["主轴配置"] != nil && headers[section] == nil ? "主轴配置" : section) }
+                self = try Board(bytes)
+            }
+        } else {
+            guard ["中长期方向", "每日闭环"].contains(section),
+                  items.allSatisfy({ !$0.isEmpty && !$0.contains(where: \.isNewline) }) else { throw BoardError.input }
+            if headers[section] == nil && items.isEmpty { insert("", in:section) }
+            let old = listLines[section] ?? []
+            for (i,value) in zip(old,items) { lines[i] = "- " + value }
+            for index in old.dropFirst(items.count).reversed() { lines.remove(at:index) }
+            self = try Board(bytes)
+            for value in items.dropFirst(old.count) {
+                insert("- " + value, in: section)
+                // The section may have just been created. Refresh offsets for subsequent inserts.
+                self = try Board(bytes)
+            }
+        }
+        return bytes
+    }
+
+    public mutating func category(_ operation: String, from old: String, to raw: String) throws -> Data {
+        guard valid else { throw BoardError.format }
+        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if operation != "removeCategory" {
+            guard !name.isEmpty, name != "待分类", !name.contains(" · "),
+                  !name.contains(where: \.isNewline), !categories.contains(name) else { throw BoardError.input }
+        }
+        if groups.isEmpty {
+            for key in Self.defaults {
+                insert("### " + key, in: "今日待办")
+                self = try Board(bytes)
+            }
+        }
+        switch operation {
+        case "addCategory": insert("### " + name, in:"今日待办")
+        case "renameCategory":
+            guard let i = groups[old] else { throw BoardError.input }
+            lines[i] = "### " + name
+            for item in logs where item.group == old {
+                lines[item.line] = "- [x] " + item.stamp + " · " + name + " · " + item.text
+            }
+        case "removeCategory":
+            guard groups.count > 1, let i = groups[old], let end = groupEnds[old],
+                  lines[(i + 1)..<end].allSatisfy({ $0.trimmingCharacters(in:.whitespaces).isEmpty }),
+                  !logs.contains(where: { $0.group == old }) else { throw BoardError.occupiedCategory }
+            lines.remove(at:i)
+        default: throw BoardError.input
+        }
+        return bytes
     }
 
     private mutating func insertThenRemove(_ value: String, section: String, group: String?, line: Int) {

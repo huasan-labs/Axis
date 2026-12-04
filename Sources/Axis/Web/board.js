@@ -1,7 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const send = (op, payload = {}) => window.webkit.messageHandlers.axis.postMessage({op, ...payload});
-const cats = ['学习','实践'];
+function options(groups, selected) {
+  return groups.map(g => { const o = node('option',categoryName(g)); o.value = g; o.selected = g === selected; return o; });
+}
 const dimensions = ['长期打磨的手艺','当前重点补齐的能力','学习方式','内容生产方式','反馈机制','长期事业'];
 let state, editing, editSource, editRevision, logView = false, confirmDelete = false, busy = false;
 const media = matchMedia('(prefers-color-scheme: dark)');
@@ -9,33 +11,35 @@ function theme() { document.documentElement.dataset.theme = state?.theme === 'sy
 media.addEventListener('change',theme);
 function node(tag, text) { const el = document.createElement(tag); el.textContent = text; return el; }
 function pressed(id,on) { $(id).setAttribute('aria-pressed',on); }
-function notice(message) { if($('editor').open) $('editStatus').textContent = message + ' 取消后可重新打开编辑。'; busy = false; $('message').hidden = false; $('message').textContent = message; }
+function notice(message) { if($('editor').open) $('editStatus').textContent = message + ' ' + t('关闭后可重新打开编辑。'); if($('settings').open) $('settingsError').textContent = message; busy = false; $('message').hidden = false; $('message').textContent = message; }
 function unavailable(message) { notice(message); $('daily').inert = true; }
 function saved(op) {
   busy = false;
   $('message').hidden = true;
   if(op === 'add') { $('entry').value = ''; $('entry').focus(); }
   if($('editor').open) $('editor').close();
+  if($('settings').open) $('settings').close();
 }
 function change(op,payload,revision = state.revision) {
   if(busy) return;
   busy = true;
-  send(op,{revision,sourceID:$('editor').open ? editSource : state.sourceID,...payload});
+  send(op,{revision,sourceID:($('editor').open || $('settings').open) ? editSource : state.sourceID,...payload});
 }
 function actions() {
   pressed('todoTab',!logView); pressed('logTab',logView);
   $('todo').hidden = logView; $('log').hidden = !logView;
   $('tasks').replaceChildren();
-  for(const group of new Set([...cats,...state.tasks.map(t => t.group)])) {
+  const ungrouped = state.tasks.some(t=>t.group === '待分类') ? ['待分类'] : [];
+  for(const group of new Set([...ungrouped,...state.categories,...state.tasks.map(t => t.group)])) {
     const items = state.tasks.filter(t => t.group === group);
-    $('tasks').append(node('h3',group + (group === '学习' ? ' · INPUT' : group === '实践' ? ' · OUTPUT' : '')));
-    if(!items.length) { const p = node('p','暂无待办事项'); p.className = 'empty'; $('tasks').append(p); }
+    $('tasks').append(node('h3',categoryName(group)));
+    if(!items.length) { const p = node('p',t('暂无待办事项')); p.className = 'empty'; $('tasks').append(p); }
     for(const task of items) {
       const row = node('div',''); row.className = 'row';
       const box = document.createElement('input'); box.type = 'checkbox'; box.checked = task.checked;
-      box.setAttribute('aria-label','完成并归档 '+task.text);
+      box.setAttribute('aria-label',t('完成并归档')+' '+task.text);
       box.onchange = () => { box.checked = task.checked; change('done',{line:task.line}); };
-      const more = node('button','···'); more.title = '编辑、排序或删除'; more.setAttribute('aria-label',more.title+' '+task.text);
+      const more = node('button','···'); more.title = t('编辑、排序或删除'); more.setAttribute('aria-label',more.title+' '+task.text);
       more.onclick = () => edit(task,items);
       row.append(box,node('span',task.text),more); $('tasks').append(row);
     }
@@ -49,25 +53,25 @@ function actions() {
 function records() {
   $('records').replaceChildren();
   const items = state.logs.filter(t=>t.stamp.startsWith($('dates').value)).reverse();
-  if(!items.length) $('records').append(node('small','当天还没有完成记录'));
-  for(const t of items) {
+  if(!items.length) $('records').append(node('small',t('当天还没有完成记录')));
+  for(const record of items) {
     const row = node('div',''); row.className = 'row';
-    const undo = node('button','撤销'); undo.onclick = () => change('undo',{line:t.line});
-    row.append(node('small',t.stamp.slice(11)+' · '+t.group),node('span',t.text),undo);
+    const undo = node('button',t('撤销')); undo.onclick = () => change('undo',{line:record.line});
+    row.append(node('small',record.stamp.slice(11)+' · '+categoryName(record.group)),node('span',record.text),undo);
     $('records').append(row);
   }
 }
 function render(next) {
   if($('daily').inert) $('message').hidden = true;
-  state = next; theme(); $('daily').inert = false;
+  state = next; setLanguage(next.language); theme(); $('daily').inert = false;
   const f = next.fields;
-  const field = key => f[key] || '待设定';
-  $('north').textContent = f['主轴标题'] || f['长期事业'] || '长期主轴';
+  const field = key => f[key] || t('待设定');
+  $('north').textContent = f['主轴标题'] || f['长期事业'] || t('长期主轴');
   $('wide').textContent = field('知识广度'); $('deep').textContent = f['纵向能力'] || field('长期打磨的手艺');
-  $('focus').textContent = '当前突破口 · '+field('当前重点补齐的能力');
+  $('focus').textContent = t('当前突破口')+' · '+field('当前重点补齐的能力');
   $('directions').replaceChildren(...next.directions.map(t=>node('li',t)));
-  $('dimensions').replaceChildren(...dimensions.map(k=>{ const div = node('div',''); div.append(node('dt',k),node('dd',field(k))); return div; }));
-  $('goal').textContent = f['阶段目标'] || '尚未设定阶段目标';
+  $('dimensions').replaceChildren(...dimensions.map(k=>{ const div = node('div',''); div.append(node('dt',t(k)),node('dd',field(k))); return div; }));
+  $('goal').textContent = f['阶段目标'] || t('尚未设定阶段目标');
   const ratio = /^(\d+)\s*\/\s*(\d+)$/.exec(f['进度'] || '');
   $('ratio').textContent = f['进度'] || ''; $('missionTrack').hidden = !ratio;
   if(ratio) $('missionTrack').firstChild.style.width = Math.min(100,100*Number(ratio[1])/Math.max(1,Number(ratio[2])))+'%';
@@ -77,15 +81,18 @@ function render(next) {
   pressed('compact',next.compact); pressed('full',!next.compact); pressed('pin',next.pinned);
   const done = next.logs.filter(t=>t.stamp.startsWith(next.today)).length;
   const total = done+next.tasks.length;
-  $('count').textContent = done+'/'+total+' 已完成'; $('progress').style.width = (total ? done/total*100 : 0)+'%';
+  $('count').textContent = done+'/'+total+' '+t('已完成'); $('progress').style.width = (total ? done/total*100 : 0)+'%';
   $('file').textContent = next.file; $('key').textContent = next.key;
+  $('category').replaceChildren(...options(next.categories,$('category').value));
+  const loop = next.hasLoop ? next.loop : ['学习','实践','反馈','认知升级'].map(t);
+  $('loopSteps').replaceChildren(...loop.map(v=>node('li',v)));
   actions();
 }
-function edit(t,siblings) {
-  editing = t; editSource = state.sourceID; $('editStatus').textContent = ''; editRevision = state.revision; confirmDelete = false; $('delete').textContent = '删除';
-  $('editText').value = t.text;
-  $('editGroup').replaceChildren(...[...new Set([...cats,t.group])].map(c=>node('option',c)));
-  $('editGroup').value = t.group; $('up').disabled = siblings[0] === t; $('down').disabled = siblings.at(-1) === t;
+function edit(task,siblings) {
+  editing = task; editSource = state.sourceID; $('editStatus').textContent = ''; editRevision = state.revision; confirmDelete = false; $('delete').textContent = t('删除');
+  $('editText').value = task.text;
+  $('editGroup').replaceChildren(...options([...new Set([...state.categories,task.group])],task.group));
+  $('editGroup').value = task.group; $('up').disabled = siblings[0] === task; $('down').disabled = siblings.at(-1) === task;
   $('editor').showModal();
 }
 for(const k of ['pin','compact','full','source']) $(k).onclick = () => send(k);
@@ -95,5 +102,79 @@ $('dates').onchange = records;
 $('add').onsubmit = e => { e.preventDefault(); if($('entry').value.trim()) change('add',{text:$('entry').value,group:$('category').value}); };
 $('editForm').onsubmit = e => { e.preventDefault(); change('edit',{text:$('editText').value,group:$('editGroup').value,line:editing.line},editRevision); };
 for(const k of ['up','down']) $(k).onclick = () => change(k,{line:editing.line},editRevision);
-$('delete').onclick = () => { if(confirmDelete) change('delete',{line:editing.line},editRevision); else { confirmDelete = true; $('delete').textContent = '确认删除'; } };
+$('delete').onclick = () => { if(confirmDelete) change('delete',{line:editing.line},editRevision); else { confirmDelete = true; $('delete').textContent = t('确认删除'); } };
 $('cancel').onclick = () => $('editor').close();
+
+$('language').onclick = () => send('language',{language:lang === 'zh' ? 'en' : 'zh'});
+let settingsSection = '';
+function settingField(label, control) {
+  const wrapper = node('label', t(label));
+  wrapper.append(control);
+  $('settingsFields').append(wrapper);
+}
+function beginSettings(section) {
+  settingsSection = section;
+  editRevision = state.revision;
+  editSource = state.sourceID;
+  $('settingsTitle').textContent = t(section);
+  $('settingsFields').replaceChildren();
+  $('settingsError').textContent = '';
+}
+for(const button of document.querySelectorAll('[data-section]')) {
+  button.onclick = () => {
+    const section = button.dataset.section;
+    beginSettings(section);
+    if(state.sectionFields[section]) {
+      for(const key of state.sectionFields[section]) {
+        const input = document.createElement('input');
+        input.dataset.field = key;
+        input.value = state.fields[key] ?? '';
+        settingField(key,input);
+      }
+    } else {
+      const area = document.createElement('textarea');
+      const values = section === '中长期方向' ? state.directions :
+        (state.hasLoop ? state.loop : ['学习','实践','反馈','认知升级'].map(t));
+      area.value = values.join('\n');
+      settingField('每行一项',area);
+    }
+    $('settings').showModal();
+  };
+}
+$('manage').onclick = () => {
+  beginSettings('管理分类');
+  const action = document.createElement('select');
+  for(const [op,key] of [['addCategory','新增分类'],['renameCategory','重命名'],['removeCategory','删除']]) {
+    const option = node('option',t(key)); option.value = op; action.append(option);
+  }
+  action.id = 'categoryOperation';
+  settingField('选择操作',action);
+  const target = document.createElement('select');
+  target.id = 'categoryTarget'; target.replaceChildren(...options(state.categories));
+  settingField('当前分类',target);
+  const name = document.createElement('input');
+  name.id = 'categoryName';
+  settingField('分类名称',name);
+  function update() {
+    target.parentElement.hidden = action.value === 'addCategory';
+    name.parentElement.hidden = action.value === 'removeCategory';
+    name.required = action.value !== 'removeCategory';
+    name.value = action.value === 'renameCategory' ? target.value : '';
+    $('settingsError').textContent = '';
+  }
+  action.onchange = target.onchange = update; update();
+  $('settings').showModal();
+};
+$('settingsForm').onsubmit = e => {
+  e.preventDefault();
+  if(settingsSection === '管理分类') {
+    change($('categoryOperation').value,{group:$('categoryTarget').value,text:$('categoryName').value},editRevision);
+  } else {
+    const values = {};
+    for(const input of $('settingsFields').querySelectorAll('[data-field]')) values[input.dataset.field] = input.value;
+    const text = $('settingsFields').querySelector('textarea')?.value ?? '';
+    const items = text.split('\n').map(s=>s.trim()).filter(Boolean);
+    change('section',{group:settingsSection,values,items},editRevision);
+  }
+};
+$('settingsCancel').onclick = () => $('settings').close();
