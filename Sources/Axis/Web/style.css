@@ -1246,6 +1246,7 @@ dd {
   padding: 8px 10px;
   border-radius: 8px;
   font-size: 12px;
+  cursor: pointer;
 }
 
 /* Dialogs */

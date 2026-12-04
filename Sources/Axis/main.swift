@@ -130,6 +130,9 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         panel.saveFrame(usingName: PanelLayout.frameName)
         prefs.set(NSStringFromSize(panel.frame.size), forKey: compact ? "miniPanelSize" : "fullPanelSize")
     }
+    func windowDidBecomeKey(_ notification: Notification) {
+        if !hideDock { NSApp.activate(ignoringOtherApps: true) }
+    }
     func windowDidResize(_ notification: Notification) { persistPanelFrame() }
     func windowDidMove(_ notification: Notification) { persistPanelFrame() }
     func show() {
@@ -401,7 +404,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         """
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)
-        send("notice", label("已复制 AI Agent 协作提示词（含当前文件路径与 AXIS-FORMAT 规范），直接粘贴给 Codex / Claude Code / AGY 即可。", "Copied AI Agent prompt (with file paths & AXIS-FORMAT spec) to clipboard."))
+        send("toast", label("已复制 AI Agent 协作提示词（含当前文件路径与 AXIS-FORMAT 规范），直接粘贴给 Codex / Claude Code / AGY 即可。", "Copied AI Agent prompt (with file paths & AXIS-FORMAT spec) to clipboard."))
     }
     @objc func aboutAxis() {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"

@@ -109,7 +109,28 @@ document.addEventListener('click', e => {
 
 function node(tag, text) { const el = document.createElement(tag); el.textContent = text; return el; }
 function pressed(id,on) { $(id).setAttribute('aria-pressed',on); }
-function notice(message) { if($('editor').open) $('editStatus').textContent = message + ' ' + t('关闭后可重新打开编辑。'); if($('settings').open) $('settingsError').textContent = message; busy = false; $('message').hidden = false; $('message').textContent = message; }
+let toastTimer = null;
+function dismissMessage() {
+  clearTimeout(toastTimer);
+  toastTimer = null;
+  $('message').hidden = true;
+}
+$('message').onclick = dismissMessage;
+function toast(message) {
+  clearTimeout(toastTimer);
+  $('message').hidden = false;
+  $('message').textContent = message;
+  toastTimer = setTimeout(dismissMessage, 4500);
+}
+window.toast = toast;
+function notice(message) {
+  clearTimeout(toastTimer);
+  if($('editor').open) $('editStatus').textContent = message + ' ' + t('关闭后可重新打开编辑。');
+  if($('settings').open) $('settingsError').textContent = message;
+  busy = false;
+  $('message').hidden = false;
+  $('message').textContent = message;
+}
 function unavailable(message) { notice(message); $('daily').inert = true; }
 function saved(op) {
   busy = false;

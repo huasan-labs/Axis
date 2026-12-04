@@ -6,7 +6,7 @@
 
 ## 当前进度
 
-2026-12-04 · **v0.1.2 已发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。已修复选中窗口左上角不显示 `Axis` 菜单栏（移除 `.nonactivatingPanel`），并将 `AXIS-FORMAT.md` / `AGENTS.md` 随 App 一起打包内置，新增「一键复制 AI Agent 协作提示词」与「打开 Agent 格式规范」入口；10/10 XCTest 通过，本机 `/Applications/Axis.app` 已更新运行。
+2026-12-04 · **v0.1.3 已发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。已完成 AI Agent 友好化（内置 `AXIS-FORMAT.md` / `AGENTS.md` + 一键复制协作提示词 + 4.5 秒自动消失/点击关闭提示条）、左上角菜单栏激活修复与中英双语 README 同步；10/10 XCTest 通过，本机 `/Applications/Axis.app` 已更新运行，`.build` 缓存已清理。
 
 ## 关键技术决策
 

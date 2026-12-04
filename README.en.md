@@ -26,7 +26,8 @@
 - **8 curated high-contrast themes + JSON import**: 4 crisp light themes (default `Warm Paper`) + 4 anti-submersion dark themes (`Signal Amber`, `Forest Pine`, `Espresso Gold`, `Obsidian Paper`) designed to stay unmistakably visible against dark macOS desktops, plus custom JSON token overrides.
 - **Two-way binding to a single local Markdown file**: Zero cloud accounts, zero proprietary databases. Point Axis to your Obsidian `Dashboard.md` (or any UTF-8 Markdown file); external edits auto-refresh in ~1 second while preserving YAML frontmatter and unrelated sections intact.
 - **Automatic monthly archiving**: Keeps only the recent 7 days of completed items in your main board so it stays lean forever; older logs automatically roll into `Archive/YYYY-MM.md` alongside your board (or a custom archive folder) and remain seamlessly browsable by date inside Axis.
-- **Lightweight native macOS craft**: Built with pure Swift & AppKit (~**1.3 MB** app bundle, zero third-party dependencies). Features custom global shortcut recording, menu-bar-only mode (hide Dock icon), independent window sizing for Full/Compact modes, and instant EN/中文 UI switching.
+- **Built to be AI-Agent-Friendly**: Designed for both humans and AI agents (Codex, Claude Code, AGY, WorkBuddy). `Axis.app` bundles an independent `AXIS-FORMAT.md` schema (zero collision with your Vault's `AGENTS.md`) plus a source DIY guide (`AGENTS.md`), and includes a one-click **Copy AI Agent Prompt** action that bundles your exact board path + format spec ready to paste into any agent.
+- **Lightweight native macOS craft**: Built with pure Swift & AppKit (~**1.4 MB** app bundle, zero third-party dependencies). Features custom global shortcut recording, always-on menu bar icon, optional Dock hiding, independent window sizing for Full/Compact modes, and instant EN/中文 UI switching.
 
 ---
 
@@ -89,11 +90,11 @@ Use **Import Theme…** to load any `.json` file overriding CSS tokens from [the
 
 ## Everyday Workflow & Shortcuts
 
-- **Toggle anywhere**: Default **`⌃ ⌥ Space`**, or record your own under **Board → Global Shortcut → Custom…** or via the window right-click menu.
-- **Menu bar only mode**: Enable **Board → Menu Bar Only (Hide Dock Icon)** — left-click the menu bar T-axis icon to toggle the window, right-click for the full menu.
-- **Inline editing & context menu**: Double-click any section (or focus and press **`F2`**) to edit directly; **right-click** anywhere in the window to edit the current block, open the source Markdown (**`⌘E`**), switch files (**`⌘O`**), or customize shortcuts.
-- **AI Agents & DIY customization**:
-  - Letting external AI agents (e.g., an Obsidian Vault assistant) read/write your board → see [AXIS-FORMAT.md](AXIS-FORMAT.md) (avoids colliding with your Vault's `AGENTS.md`).
+- **Toggle anywhere**: Default **`⌃ ⌥ Space`**, or record your own under **Board → Global Shortcut → Custom…** or **Settings (`⌘,`)**.
+- **Always-on menu bar icon & Dock toggle**: The T-axis icon stays in your macOS menu bar at all times (left-click to toggle, right-click for menu); optionally hide the Dock icon in **Settings (`⌘,`)**.
+- **Inline editing & context menu**: Double-click any section (or focus and press **`F2`**) to edit; **right-click** anywhere to edit the current block, open the source Markdown (**`⌘E`**), hide the board, or open **Settings (`⌘,`)**; drag the bottom-right 45° grip to resize with persistent window memory.
+- **Zero-friction AI Agent integration & DIY**:
+  - `AXIS-FORMAT.md` and `AGENTS.md` are bundled right inside `Axis.app`. Click **Copy AI Agent Prompt** in the Board menu or **Settings (`⌘,`)** to copy your exact board path + Markdown schema for Codex, Claude Code, AGY, or WorkBuddy (never collides with your Vault's `AGENTS.md`).
   - Forking and customizing Axis source code → see [AGENTS.md](AGENTS.md).
 
 ---
