@@ -74,7 +74,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         panel.title = "主轴 · Axis"
         panel.minSize = NSSize(width:350,height:280)
         panel.center()
-        panel.setFrameAutosaveName(compact ? "AxisMini" : "AxisFull")
+        PanelLayout.restore(panel, compact: compact)
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.canJoinAllApplications]
         panel.contentView = web
@@ -230,14 +230,8 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         case "compact","full":
             let mini = op == "compact"
             if mini != compact {
-                panel.saveFrame(usingName:compact ? "AxisMini" : "AxisFull")
-                prefs.set(mini,forKey:"compact")
-                let name = mini ? "AxisMini" : "AxisFull"
-                panel.setFrameAutosaveName(name)
-                if !panel.setFrameUsingName(name) {
-                    var r = panel.frame; let top = r.maxY; r.size.height = min(panel.screen?.visibleFrame.height ?? 790,mini ? 430 : 790); r.origin.y = top-r.height
-                    panel.setFrame(panel.constrainFrameRect(r,to:panel.screen),display:true)
-                }
+                PanelLayout.switchMode(panel, toCompact: mini, defaults: prefs)
+                prefs.set(mini, forKey: "compact")
             }
         case "source": openEditor(); return
         case "choose": choose(); return

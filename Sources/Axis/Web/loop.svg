@@ -1,10 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="200" viewBox="0 0 340 100" role="img" aria-label="每日闭环：学习、实践、反馈、认知升级，再回到学习">
- <rect width="340" height="100" rx="6" fill="#fafaf9"/>
- <g font-family="Noto Sans CJK SC, PingFang SC, sans-serif" font-size="13" text-anchor="middle" fill="#27272a">
- <rect x="3" y="13" width="76" height="38" rx="5" fill="#f1f3f5" stroke="#a2aab5"/><text x="41" y="36">学习</text>
- <rect x="89" y="13" width="76" height="38" rx="5" fill="#fff3db" stroke="#d97706"/><text x="127" y="36" font-weight="600">实践</text>
- <rect x="175" y="13" width="76" height="38" rx="5" fill="#f1f3f5" stroke="#a2aab5"/><text x="213" y="36">反馈</text>
- <rect x="261" y="13" width="76" height="38" rx="5" fill="#f1f3f5" stroke="#a2aab5"/><text x="299" y="36">认知升级</text>
- <g fill="none" stroke="#64748b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M80 32h8m-4-4 4 4-4 4M166 32h8m-4-4 4 4-4 4M252 32h8m-4-4 4 4-4 4"/><path d="M299 51V76H41V53" stroke-dasharray="4 3"/><path d="M37 59l4-6 4 6"/></g>
- <text x="170" y="94" font-size="11" fill="#64748b">每日闭环 · 持续迭代</text></g>
+ <style>
+  svg { color-scheme:light dark; --bg:#eeeef3; --card:#fbfbfd; --ink:#1d1d1f; --muted:#65656c; --line:#b5b5bd; --action:#e4efff; --accent:#005fc7 }
+  @media (prefers-color-scheme:dark) {
+    svg { --bg:#2c2c2e; --card:#1c1c1e; --ink:#f5f5f7; --muted:#aeaeb5; --line:#626269; --action:#213954; --accent:#76b8ff }
+  }
+ </style>
+ <rect width="340" height="100" rx="6" fill="var(--bg)"/>
+ <g font-family="Noto Sans CJK SC, PingFang SC, sans-serif" font-size="13" text-anchor="middle" fill="var(--ink)">
+ <rect x="3" y="13" width="76" height="38" rx="5" fill="var(--card)" stroke="var(--line)"/><text x="41" y="36">学习</text>
+ <rect x="89" y="13" width="76" height="38" rx="5" fill="var(--action)" stroke="var(--accent)"/><text x="127" y="36" font-weight="600">实践</text>
+ <rect x="175" y="13" width="76" height="38" rx="5" fill="var(--card)" stroke="var(--line)"/><text x="213" y="36">反馈</text>
+ <rect x="261" y="13" width="76" height="38" rx="5" fill="var(--card)" stroke="var(--line)"/><text x="299" y="36">认知升级</text>
+ <g fill="none" stroke="var(--muted)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M80 32h8m-4-4 4 4-4 4M166 32h8m-4-4 4 4-4 4M252 32h8m-4-4 4 4-4 4"/><path d="M299 51V76H41V53" stroke-dasharray="4 3"/><path d="M37 59l4-6 4 6"/></g>
+ <text x="170" y="94" font-size="11" fill="var(--muted)">每日闭环 · 持续迭代</text></g>
 </svg>
