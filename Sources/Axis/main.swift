@@ -30,7 +30,7 @@ private let builtinThemes: [ThemeSpec] = [
     ThemeSpec(id: "obsidian-paper", name: "Obsidian Paper", dark: true, group: 1)
 ]
 
-private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
+private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate {
     var panel: NSPanel!
     var web: WKWebView!
     var store: Store!
@@ -99,6 +99,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         panel.minSize = NSSize(width:350,height:280)
         panel.center()
         PanelLayout.restore(panel, compact: compact)
+        panel.delegate = self
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.canJoinAllApplications]
         panel.contentView = web
@@ -118,13 +119,24 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         timer?.tolerance = 0.2
     }
     var today: String { String(clock.string(from:Date()).prefix(10)) }
+    func persistPanelFrame() {
+        guard panel != nil else { return }
+        panel.saveFrame(usingName: PanelLayout.frameName)
+        prefs.set(NSStringFromSize(panel.frame.size), forKey: compact ? "miniPanelSize" : "fullPanelSize")
+    }
+    func windowDidResize(_ notification: Notification) { persistPanelFrame() }
+    func windowDidMove(_ notification: Notification) { persistPanelFrame() }
     func show() {
         NSApp.activate(ignoringOtherApps:true)
         panel.deminiaturize(nil)
         panel.makeKeyAndOrderFront(nil)
         prefs.set(today,forKey:"lastShown")
     }
-    @objc func toggle() { if panel.isVisible && !panel.isMiniaturized { panel.orderOut(nil) } else { show() } }
+    @objc func hidePanel() {
+        persistPanelFrame()
+        panel.orderOut(nil)
+    }
+    @objc func toggle() { if panel.isVisible && !panel.isMiniaturized { hidePanel() } else { show() } }
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows:Bool)->Bool { show(); return false }
     var activeThemeId: String {
         if let stored = prefs.string(forKey: "themeId") {
@@ -164,27 +176,24 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         img.isTemplate = true
         return img
     }
-    func applyDockPolicy() {
-        if hideDock {
-            NSApp.setActivationPolicy(.accessory)
-            if statusItem == nil {
-                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-                if let btn = item.button {
-                    btn.image = statusBarImage()
-                    btn.toolTip = label("左键显示/隐藏 Axis，右键打开菜单", "Left-click to toggle Axis, right-click for menu")
-                    btn.target = self
-                    btn.action = #selector(statusItemClicked(_:))
-                    btn.sendAction(on: [.leftMouseUp, .rightMouseUp])
-                }
-                statusItem = item
+    func ensureStatusItem() {
+        if statusItem == nil {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+            if let btn = item.button {
+                btn.image = statusBarImage()
+                btn.toolTip = label("左键显示/隐藏 Axis，右键打开菜单", "Left-click to toggle Axis, right-click for menu")
+                btn.target = self
+                btn.action = #selector(statusItemClicked(_:))
+                btn.sendAction(on: [.leftMouseUp, .rightMouseUp])
             }
+            statusItem = item
         } else {
-            if let item = statusItem {
-                NSStatusBar.system.removeStatusItem(item)
-                statusItem = nil
-            }
-            NSApp.setActivationPolicy(.regular)
+            statusItem?.button?.toolTip = label("左键显示/隐藏 Axis，右键打开菜单", "Left-click to toggle Axis, right-click for menu")
         }
+    }
+    func applyDockPolicy() {
+        ensureStatusItem()
+        NSApp.setActivationPolicy(hideDock ? .accessory : .regular)
     }
     @objc func statusItemClicked(_ sender: NSStatusBarButton) {
         if let event = NSApp.currentEvent, event.type == .rightMouseUp || event.modifierFlags.contains(.option) {
@@ -203,6 +212,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
             i.target = self; i.tag = tag; i.state = state
         }
         add(label("显示 / 隐藏看板", "Show / Hide Board"), #selector(toggle))
+        add(label("设置…", "Settings…"), #selector(openAppSettings))
         m.addItem(.separator())
         add(label("选择 Markdown 文件…", "Choose Markdown File…"), #selector(choose))
         add(label("选择归档目录…", "Choose Archive Folder…"), #selector(chooseArchiveDir))
@@ -327,6 +337,12 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
             let i = menu.addItem(withTitle:label,action:action,keyEquivalent:key); i.target = self; i.tag = tag
         }
         let app = submenu("Axis",bar)
+        item(app,label("关于 Axis","About Axis"),#selector(aboutAxis))
+        app.addItem(.separator())
+        item(app,label("设置…","Settings…"),#selector(openAppSettings),",")
+        app.addItem(.separator())
+        item(app,label("隐藏 Axis","Hide Axis"),#selector(hidePanel),"h")
+        app.addItem(.separator())
         app.addItem(withTitle:label("退出 Axis","Quit Axis"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let menu = submenu(label("看板","Board"),bar)
         item(menu,label("选择 Markdown 文件…","Choose Markdown File…"),#selector(choose),"o")
@@ -347,6 +363,21 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         }
         panel.title = label("主轴 · Axis", "Axis")
         NSApp.mainMenu = bar
+    }
+    @objc func aboutAxis() {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        alert(label("主轴 · Axis v\(v)\n\n本地 Markdown 浮窗看板，无云端账号，兼容 Obsidian。\nhttps://github.com/huasan-labs/Axis", "Axis v\(v)\n\nLocal Markdown floating dashboard for macOS.\nhttps://github.com/huasan-labs/Axis"))
+    }
+    @objc func openAppSettings() {
+        show()
+        send("openAppSettings", [
+            "sourcePath": store.url.path,
+            "archivePath": archiveURL.path,
+            "key": activeHotKeyLabel,
+            "hideDock": hideDock,
+            "onceDaily": prefs.bool(forKey: "onceDaily"),
+            "launchAtLogin": SMAppService.mainApp.status == .enabled
+        ])
     }
     @objc func keyMenu(_ i:NSMenuItem) { registerKey(i.tag) }
     @objc func customKeyMenu(_ i:NSMenuItem) { show(); send("openShortcutRecorder", activeHotKeyLabel) }
@@ -499,7 +530,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
             last = b.revision; day = today; lastError = ""
             func rows(_ a:[Item]) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(a)) }
             let mergedLogs = ArchiveStore.loadLogs(in: archiveURL) + b.logs
-            var state:[String:Any] = ["language":english ? "en" : "zh","categories":b.categories,"sectionFields":Board.sectionFields,"loop":b.loop,"hasLoop":b.hasLoop,"revision":last,"sourceID":store.url.path,"sourcePath":store.url.path,"archivePath":archiveURL.path,"showOnboarding":!prefs.bool(forKey:"onboarded"),"fields":b.fields,"directions":b.directions,"tasks":try rows(b.tasks),"logs":try rows(mergedLogs),"pinned":pinned,"compact":compact,"today":day,"file":store.url.lastPathComponent,"key":activeHotKeyLabel,"theme":activeThemeId]
+            var state:[String:Any] = ["language":english ? "en" : "zh","categories":b.categories,"sectionFields":Board.sectionFields,"loop":b.loop,"hasLoop":b.hasLoop,"revision":last,"sourceID":store.url.path,"sourcePath":store.url.path,"archivePath":archiveURL.path,"showOnboarding":!prefs.bool(forKey:"onboarded"),"hideDock":hideDock,"onceDaily":prefs.bool(forKey:"onceDaily"),"launchAtLogin":SMAppService.mainApp.status == .enabled,"fields":b.fields,"directions":b.directions,"tasks":try rows(b.tasks),"logs":try rows(mergedLogs),"pinned":pinned,"compact":compact,"today":day,"file":store.url.lastPathComponent,"key":activeHotKeyLabel,"theme":activeThemeId]
             if let custom = customThemePayload() { state["customTheme"] = custom }
             send("render",state)
         } catch {
@@ -540,6 +571,15 @@ private final class Dashboard: NSObject, NSApplicationDelegate, WKScriptMessageH
         case "drag":
             if let event = NSApp.currentEvent { panel.performDrag(with: event) }
             return
+        case "hide": hidePanel(); return
+        case "toggleHideDock":
+            prefs.set(!hideDock, forKey: "hideDock")
+            applyDockPolicy()
+            show()
+        case "toggleOnceDaily":
+            prefs.set(!prefs.bool(forKey: "onceDaily"), forKey: "onceDaily")
+        case "toggleLaunchAtLogin":
+            loginMenu(NSMenuItem())
         case "source": openEditor(); return
         case "choose": choose(); return
         case "chooseArchive": chooseArchiveDir(); return

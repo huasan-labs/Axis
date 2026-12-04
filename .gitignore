@@ -5,6 +5,7 @@ axis-handoff/
 *.md
 !README.md
 !README.en.md
+!CHANGELOG.md
 !Example.md
 !AGENTS.md
 !AXIS-FORMAT.md

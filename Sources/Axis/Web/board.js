@@ -151,8 +151,8 @@ function openContextMenu(x, y, targetEl) {
   addItem(t('选择 Markdown 文件…'), () => send('choose'), '⌘O');
   addItem(t('选择归档目录…'), () => send('chooseArchive'));
   addSep();
-  addItem(t('自定义全局快捷键…'), () => openShortcutDialog(state?.key), state?.key || '');
-  addItem(t('数据位置与使用引导…'), () => window.openOnboarding({sourcePath: state?.sourcePath, archivePath: state?.archivePath}));
+  addItem(t('隐藏看板'), () => send('hide'), state?.key || '⌘H');
+  addItem(t('偏好设置…'), () => openAppSettingsDialog(), '⌘,');
 
   menu.hidden = false;
   const pad = 8;
@@ -308,10 +308,33 @@ function render(next) {
   actions();
   if(next.sourcePath) $('obPath').textContent = next.sourcePath;
   if(next.archivePath) $('obArchivePath').textContent = next.archivePath;
+  if($('appSettings').open) syncAppSettings(next);
   if(next.showOnboarding && !$('onboarding').open && !$('editor').open && !$('settings').open) {
     $('onboarding').showModal();
   }
 }
+function syncAppSettings(info) {
+  const s = info || state || {};
+  if(s.sourcePath) $('prefSourcePath').textContent = s.sourcePath;
+  if(s.archivePath) $('prefArchivePath').textContent = s.archivePath;
+  if(s.key) $('prefHotKey').textContent = s.key;
+  if(typeof s.hideDock === 'boolean') $('prefHideDock').checked = s.hideDock;
+  if(typeof s.onceDaily === 'boolean') $('prefOnceDaily').checked = s.onceDaily;
+  if(typeof s.launchAtLogin === 'boolean') $('prefLogin').checked = s.launchAtLogin;
+}
+function openAppSettingsDialog(info) {
+  syncAppSettings(info || state);
+  if(!$('appSettings').open) $('appSettings').showModal();
+}
+window.openAppSettings = openAppSettingsDialog;
+$('prefChooseSource').onclick = () => send('choose');
+$('prefChooseArchive').onclick = () => send('chooseArchive');
+$('prefCustomKey').onclick = () => { $('appSettings').close(); openShortcutDialog(state?.key); };
+$('prefHideDock').onchange = () => send('toggleHideDock');
+$('prefOnceDaily').onchange = () => send('toggleOnceDaily');
+$('prefLogin').onchange = () => send('toggleLaunchAtLogin');
+$('prefGuide').onclick = () => { $('appSettings').close(); window.openOnboarding({sourcePath: state?.sourcePath, archivePath: state?.archivePath}); };
+$('prefClose').onclick = () => $('appSettings').close();
 window.openOnboarding = info => {
   if(typeof info === 'string') { $('obPath').textContent = info; }
   else if(info) {

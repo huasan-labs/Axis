@@ -336,6 +336,126 @@ main {
   margin: 4px 6px;
 }
 
+/* Bottom-right classic 45-degree macOS resize grip (non-blocking) */
+#resizeGrip {
+  position: fixed;
+  right: 4px;
+  bottom: 4px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0.42;
+  color: var(--text-muted);
+  transition: opacity 150ms ease;
+}
+
+#app-shell:hover #resizeGrip {
+  opacity: 0.72;
+}
+
+#resizeGrip svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  fill: none;
+}
+
+/* Unified Preferences Dialog */
+#appSettings {
+  max-width: 400px;
+}
+
+.pref-group {
+  border-radius: 10px;
+  background: var(--seg-bg);
+  border: 1px solid var(--hairline);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.pref-row:last-child {
+  border-bottom: 0;
+}
+
+.pref-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pref-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.pref-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pref-mono {
+  font-family: var(--font-mono);
+}
+
+.pref-row button {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  padding: 4px 9px;
+  background: var(--dialog-bg);
+  border: 1px solid var(--hairline);
+  color: var(--text-primary);
+}
+
+.pref-row button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pref-toggle {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  color: var(--text-primary) !important;
+  cursor: pointer;
+}
+
+.pref-toggle:last-child {
+  border-bottom: 0;
+}
+
+.pref-toggle input[type=checkbox] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* First-Launch Onboarding Dialog */
 #onboarding {
   max-width: 400px;

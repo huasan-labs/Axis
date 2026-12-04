@@ -207,6 +207,55 @@
     </div>
   </dialog>
 
+  <dialog id="appSettings">
+    <h2>偏好设置</h2>
+    <div class="pref-group">
+      <div class="pref-row">
+        <div class="pref-info">
+          <span class="pref-title">看板文件</span>
+          <span class="pref-sub" id="prefSourcePath"></span>
+        </div>
+        <button type="button" id="prefChooseSource">更改…</button>
+      </div>
+      <div class="pref-row">
+        <div class="pref-info">
+          <span class="pref-title">按月归档目录</span>
+          <span class="pref-sub" id="prefArchivePath"></span>
+        </div>
+        <button type="button" id="prefChooseArchive">更改…</button>
+      </div>
+      <div class="pref-row">
+        <div class="pref-info">
+          <span class="pref-title">全局快捷键</span>
+          <span class="pref-sub pref-mono" id="prefHotKey"></span>
+        </div>
+        <button type="button" id="prefCustomKey">自定义…</button>
+      </div>
+    </div>
+    <div class="pref-group">
+      <label class="pref-toggle">
+        <span>仅在菜单栏显示（隐藏 Dock 图标）</span>
+        <input type="checkbox" id="prefHideDock">
+      </label>
+      <label class="pref-toggle">
+        <span>每天仅首次启动时自动展示</span>
+        <input type="checkbox" id="prefOnceDaily">
+      </label>
+      <label class="pref-toggle">
+        <span>登录时启动</span>
+        <input type="checkbox" id="prefLogin">
+      </label>
+    </div>
+    <div class="actions">
+      <button type="button" id="prefGuide">查看引导</button>
+      <button type="button" class="primary" id="prefClose">完成</button>
+    </div>
+  </dialog>
+
+  <div id="resizeGrip" aria-hidden="true">
+    <svg viewBox="0 0 12 12"><path d="M11 3L3 11M11 7L7 11M11 10.5L10.5 11"/></svg>
+  </div>
+
   <div id="contextMenu" class="context-menu" role="menu" hidden></div>
 
   <script src="language.js"></script>

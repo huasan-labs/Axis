@@ -77,3 +77,12 @@
 
 - **零干扰悬浮与右键菜单**（`Sources/Axis/Web/index.html`、`style.css`、`board.js`、`language.js`）：彻底移除跟随鼠标弹出遮挡视线的 `#hoverTip` 气泡及底部 `<footer>` 状态栏，释放底部垂直空间；新增与当前主题融合的自定义上下文右键菜单（支持快速编辑当前区块/任务/分类、在文本编辑器打开 Markdown、选择文件/归档目录、自定义全局快捷键与重开使用引导）。
 - **验证**：`node --check` 校验通过，`swift test` 10/10 通过，`./scripts/build.sh` 构建签名并覆盖安装到 `/Applications/Axis.app` 启动运行，已清理 `.build` 缓存。
+
+## 原生 macOS 细节打磨：状态栏常驻、尺寸记忆、右下角缩放提示与统一设置弹窗
+
+- **右下角 45° 缩放斜线**（`Sources/Axis/Web/index.html`、`style.css`）：新增 3 条 45° 极细斜线（`pointer-events: none`），视觉提示右下角可拖拽调整窗口尺寸。
+- **窗口尺寸记忆**（`Sources/Axis/main.swift`）：`Dashboard` 接入 `NSWindowDelegate`，在 `windowDidResize`、`windowDidMove` 与隐藏前持久化窗口坐标及对应模式尺寸，隐藏再打开与重启均保留用户拖拽大小。
+- **状态栏图标常驻**（`Sources/Axis/main.swift`）：`ensureStatusItem()` 启动即常驻系统菜单栏（左键显隐、右键菜单），不再仅在隐藏 Dock 时出现。
+- **左上角 `Axis` 菜单与统一设置弹窗**（`Sources/Axis/main.swift`、`index.html`、`style.css`、`board.js`、`language.js`）：补齐「关于 Axis」「设置… (`⌘,`)」「隐藏 Axis (`⌘H`)」；新增 `#appSettings` 偏好设置弹窗集中管理文件、归档目录、快捷键与系统开关；右键菜单同步加入「隐藏看板」与「偏好设置…」。
+- **更新日志**：新增 [CHANGELOG.md](CHANGELOG.md) 并纳入 Git 跟踪。
+- **验证**：`node --check` 与 `swift test`（10/10）全部通过，`./scripts/build.sh` 重新打包签名并覆盖安装到 `/Applications/Axis.app` 运行，`.build` 缓存已清理。
