@@ -4,6 +4,7 @@ build/
 axis-handoff/
 *.md
 !README.md
+!README.en.md
 !Example.md
 !AGENTS.md
 !AXIS-FORMAT.md
