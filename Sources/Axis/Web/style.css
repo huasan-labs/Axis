@@ -1249,6 +1249,316 @@ dd {
   cursor: pointer;
 }
 
+/* ==========================================================================
+   v2.0 FREE MARKDOWN SYNTAX-DRIVEN COMPONENTS
+   ========================================================================== */
+#canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.md-h1-zone {
+  padding-bottom: 0;
+  margin-bottom: -6px;
+}
+
+.md-h1-zone h1 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--accent);
+}
+
+.md-h2-zone {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+
+.md-h2 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.md-h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.md-quote {
+  margin: 0 -6px;
+  padding: 2px 6px 4px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--text-primary);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.32;
+}
+
+.md-quote p {
+  margin: 0;
+}
+
+.md-quote p + p {
+  margin-top: 6px;
+}
+
+/* Generic Highlight Entity Card (## **Any Title**) */
+.hero-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--card-text);
+}
+
+.hero-generic-body {
+  color: var(--card-text);
+}
+
+.hero-generic-body .md-bullets,
+.hero-generic-body .md-para,
+.hero-generic-body .md-prog-label,
+.hero-generic-body dd {
+  color: var(--card-text);
+}
+
+.hero-generic-body dt,
+.hero-generic-body .md-h3 {
+  color: var(--card-text-muted);
+}
+
+.hero-generic-body .md-bullets li::before,
+.hero-generic-body .md-prog-ratio {
+  color: var(--card-accent);
+}
+
+.hero-generic-body .ref-track {
+  background: var(--card-hairline);
+}
+
+.hero-generic-body .ref-track b {
+  background: var(--card-accent);
+}
+
+.md-bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.md-bullets li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.md-bullets li::before {
+  content: '→';
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.7;
+  flex-shrink: 0;
+}
+
+.md-para {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.md-hr {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: 4px 0;
+}
+
+.md-code {
+  font: 500 12px/1.3 var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--seg-bg);
+  color: var(--text-primary);
+}
+
+.md-tag {
+  display: inline-block;
+  font: 500 11px/1.35 var(--font-mono);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.md-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--t-neutral-bg);
+  font: 400 12px/1.55 var(--font-mono);
+  color: var(--text-primary);
+  overflow-x: auto;
+}
+
+/* Progress Rows (- Title [2/4] or [65%]) */
+.md-progress-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.md-prog-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.md-prog-label {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-primary);
+}
+
+.md-prog-ratio {
+  font: 500 11.5px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* Built-in Mermaid SVG Flowchart / Loop */
+.mermaid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 0 6px;
+}
+
+.mermaid-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mm-node {
+  fill: var(--t-neutral-bg);
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.mm-node-accent {
+  fill: var(--t-accent-bg);
+  stroke: var(--accent);
+  stroke-opacity: 0.45;
+}
+
+.mm-text {
+  fill: var(--text-primary);
+  font: 500 12px/1 var(--font-sans);
+}
+
+.mm-text-accent {
+  fill: var(--accent);
+  font-weight: 600;
+}
+
+.mm-edge {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mm-loop {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  opacity: 0.7;
+}
+
+.mm-loop-arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ref-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 10px;
+}
+
+/* Clean Empty Canvas State (Zero Hardcoded Sections) */
+.empty-canvas {
+  margin: 28px 0;
+  padding: 28px 18px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--hairline);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.empty-canvas h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.empty-canvas p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  max-width: 280px;
+}
+
+.empty-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.empty-actions button {
+  font-size: 12px;
+  padding: 6px 12px;
+  background: var(--seg-bg);
+  color: var(--text-primary);
+}
+
+.md-editor-area {
+  min-height: 140px !important;
+  font: 400 12.5px/1.6 var(--font-mono) !important;
+}
+
 /* Dialogs */
 dialog {
   color: var(--text-primary);

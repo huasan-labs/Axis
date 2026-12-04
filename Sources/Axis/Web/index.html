@@ -35,109 +35,40 @@
 
     <main>
       <div id="message" role="status" hidden></div>
-
-      <!-- TIER 1: Borderless North Star Anchor -->
-      <div id="strategy">
-        <div class="north-zone">
-          <section class="zone" data-section="长期主轴">
-            <p class="north-eyebrow">长期主轴</p>
-            <h1 id="north"></h1>
-          </section>
-          <section class="zone directions-zone" data-section="中长期方向">
-            <ul id="directions"></ul>
-          </section>
-        </div>
-      </div>
-
-      <section id="minimal" hidden>
-        <div class="zone" data-section="六个维度">
-          <p class="north-eyebrow">当前突破口</p>
-          <h1 id="miniFocus"></h1>
-        </div>
-        <div class="zone" id="miniDetail">
-          <p id="miniGoal"></p>
-        </div>
-      </section>
-
-      <!-- TIER 2: Sole Solid Entity Card (Hero Todo Card) -->
-      <section id="daily" class="hero-todo-card">
-        <div class="hero-todo-spine" aria-hidden="true"></div>
-        <div id="taskHeader" class="card-header">
-          <nav aria-label="任务视图" class="card-tabs">
-            <button id="todoTab">今日待办</button>
-            <button id="logTab">完成记录</button>
-          </nav>
-          <span id="count"></span>
-        </div>
-        <div class="card-track"><b id="progress"></b></div>
-
-        <div id="todo" class="card-body">
-          <div id="tasks"></div>
-          <form id="add">
-            <select id="category" aria-label="新增任务类别">
-              <option>学习</option>
-              <option>实践</option>
-            </select>
-            <input id="entry" placeholder="新增任务…" aria-label="新增任务内容" autocomplete="off" required>
-            <button class="add-btn" aria-label="添加任务">＋</button>
-          </form>
-        </div>
-
-        <div id="log" class="card-body" hidden>
-          <label class="date">记录日期 <select id="dates"></select></label>
-          <div id="records"></div>
-        </div>
-      </section>
-
-      <!-- TIER 3: Borderless Single-Line Collapsible Strategic Reference -->
-      <div id="reference">
-        <details class="ref-disclosure" data-section="T 型能力图" id="tChartDetails">
-          <summary>
-            <span class="ref-title">T 型能力图</span>
-            <span class="ref-right"><span class="ref-meta" id="tSummary"></span><span class="ref-chev" aria-hidden="true">›</span></span>
-          </summary>
-          <div class="diagram" aria-label="T 型能力图">
-            <div class="breadth">
-              <small>知识广度</small>
-              <strong id="wide"></strong>
-            </div>
-            <div class="depth">
-              <small>长期手艺</small>
-              <strong id="deep"></strong>
-            </div>
-            <div class="t-stem" aria-hidden="true"></div>
-            <div class="focus" id="focus"></div>
-          </div>
-        </details>
-
-        <details class="ref-disclosure" data-section="六个维度" id="details">
-          <summary>
-            <span class="ref-title">六个维度</span>
-            <span class="ref-right"><span class="ref-meta" id="dimSummary"></span><span class="ref-chev" aria-hidden="true">›</span></span>
-          </summary>
-          <dl id="dimensions"></dl>
-        </details>
-
-        <section class="ref-row" data-section="阶段目标" id="milestoneRow">
-          <div class="ref-row-main">
-            <span class="ref-title">阶段目标</span>
-            <div class="ref-row-value">
-              <button type="button" id="goalBtn" class="goal-trigger"><span id="goal"></span></button>
-              <span id="ratio"></span>
-            </div>
-          </div>
-          <div class="ref-track" id="missionTrack"><b></b></div>
-        </section>
-
-        <details class="ref-disclosure" data-section="每日闭环" id="dailyLoop">
-          <summary>
-            <span class="ref-title">每日闭环</span>
-            <span class="ref-right"><span class="ref-meta" id="loopSummary"></span><span class="ref-chev" aria-hidden="true">›</span></span>
-          </summary>
-          <ol id="loopSteps"></ol>
-        </details>
-      </div>
+      <div id="canvas"></div>
     </main>
+  </div>
+
+  <!-- Live Todo Card Template (mounted dynamically wherever Markdown defines tasks) -->
+  <div id="todoHome" hidden>
+    <section id="daily" class="hero-todo-card">
+      <div class="hero-todo-spine" aria-hidden="true"></div>
+      <div id="taskHeader" class="card-header">
+        <nav aria-label="任务视图" class="card-tabs">
+          <button id="todoTab">今日待办</button>
+          <button id="logTab">完成记录</button>
+        </nav>
+        <span id="count"></span>
+      </div>
+      <div class="card-track"><b id="progress"></b></div>
+
+      <div id="todo" class="card-body">
+        <div id="tasks"></div>
+        <form id="add">
+          <select id="category" aria-label="新增任务类别">
+            <option>学习</option>
+            <option>实践</option>
+          </select>
+          <input id="entry" placeholder="新增任务…" aria-label="新增任务内容" autocomplete="off" required>
+          <button class="add-btn" aria-label="添加任务">＋</button>
+        </form>
+      </div>
+
+      <div id="log" class="card-body" hidden>
+        <label class="date">记录日期 <select id="dates"></select></label>
+        <div id="records"></div>
+      </div>
+    </section>
   </div>
 
   <dialog id="editor">
@@ -266,6 +197,7 @@
   <div id="contextMenu" class="context-menu" role="menu" hidden></div>
 
   <script src="language.js"></script>
+  <script src="markdown-view.js"></script>
   <script src="board.js"></script>
 </body>
 </html>

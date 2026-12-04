@@ -21,6 +21,25 @@ public struct Board {
     public var tasks = [Item]()
     public var logs = [Item]()
     public let revision: String
+    public private(set) var bodyStartLine = 0
+    public var bodyMarkdown: String {
+        guard bodyStartLine <= lines.count else { return "" }
+        return lines[bodyStartLine...].joined(separator: "\n")
+    }
+    private static func cleanHeading(_ raw: String) -> String {
+        let s = raw.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("**") && s.hasSuffix("**") && s.count > 4 {
+            return String(s.dropFirst(2).dropLast(2)).trimmingCharacters(in: .whitespaces)
+        }
+        return s
+    }
+    private static func isBoldHeading(_ raw: String) -> Bool {
+        let s = raw.trimmingCharacters(in: .whitespaces)
+        return s.hasPrefix("**") && s.hasSuffix("**") && s.count > 4
+    }
+    public private(set) var todoSectionName = "今日待办"
+    public private(set) var todoSectionRawTitle = "今日待办"
+    public var hasTodoSection: Bool { headers[todoSectionName] != nil || !tasks.isEmpty }
     private var lines: [String]
     private let newline: String
     private var headers = [String: Int]()
@@ -53,11 +72,17 @@ public struct Board {
         if normalized.contains("\r") || (newline == "\r\n" && raw.replacingOccurrences(of:"\r\n",with:"").contains("\n")) { valid = false }
         var section = "", group = "待分类", fence = ""
         var frontmatter = lines.first == "---"
+        var frontmatterEnded = false
         for (i, line) in lines.enumerated() {
             if frontmatter {
-                if i > 0 && (line == "---" || line == "...") { frontmatter = false }
+                if i > 0 && (line == "---" || line == "...") {
+                    frontmatter = false
+                    frontmatterEnded = true
+                    bodyStartLine = i + 1
+                }
                 continue
             }
+            if !frontmatterEnded && i == 0 { bodyStartLine = 0 }
             let s = line.trimmingCharacters(in: .whitespaces)
             if let first = s.first, first == "`" || first == "~" {
                 let run = String(s.prefix { $0 == first })
@@ -70,12 +95,20 @@ public struct Board {
             if !fence.isEmpty { continue }
             if s.hasPrefix("# ") || s.hasPrefix("## ") {
                 ends[section] = i
-                if section == "今日待办" { groupEnds[group] = i }
-                section = s.hasPrefix("## ") ? String(s.dropFirst(3)) : ""
+                if section == todoSectionName { groupEnds[group] = i }
+                let rawH2 = s.hasPrefix("## ") ? String(s.dropFirst(3)) : ""
+                section = s.hasPrefix("## ") ? Self.cleanHeading(rawH2) : ""
+                if s.hasPrefix("## "), headers["今日待办"] == nil, (Self.isBoldHeading(rawH2) && section != "完成记录") {
+                    if tasks.isEmpty && groups.isEmpty && headers[todoSectionName] == nil {
+                        todoSectionName = section
+                        todoSectionRawTitle = rawH2.trimmingCharacters(in: .whitespaces)
+                    }
+                }
                 if (Self.sectionFields[section] != nil || ["主轴配置","中长期方向","每日闭环","今日待办","完成记录"].contains(section)), headers[section] != nil { valid = false }
                 headers[section] = i
                 group = "待分类"
-            } else if section == "今日待办", s.hasPrefix("### ") {
+            } else if section == todoSectionName || section == "今日待办" || (headers["今日待办"] == nil && ["待办","Todo","Actions","Daily Actions"].contains(section)), s.hasPrefix("### ") {
+                if section != todoSectionName && headers["今日待办"] == nil { todoSectionName = section }
                 groupEnds[group] = i
                 group = String(s.dropFirst(4))
                 if groups[group] != nil { valid = false }
@@ -90,7 +123,8 @@ public struct Board {
                 let value = String(s.dropFirst(2))
                 listLines[section, default: []].append(i)
                 if section == "每日闭环" { loop.append(value) } else { directions.append(value) }
-            } else if section == "今日待办", let item = Self.match(#"^\s*[-*+]\s+\[([ xX])\]\s+(.+)$"#, line) {
+            } else if section != "完成记录", let item = Self.match(#"^\s*[-*+]\s+\[([ xX])\]\s+(.+)$"#, line) {
+                if !section.isEmpty && headers["今日待办"] == nil { todoSectionName = section }
                 tasks.append(Item(line:i,text:item[2],group:group,stamp:"",checked:item[1] != " "))
             } else if section == "完成记录", let item = Self.match(#"^- \[x\] (\d{4}-\d\d-\d\d \d\d:\d\d) · (.*?) · (.+)$"#, line) {
                 logs.append(Item(line:i,text:item[3],group:item[2],stamp:item[1],checked:true))
@@ -98,7 +132,7 @@ public struct Board {
         }
         let end = lines.last == "" ? lines.count - 1 : lines.count
         ends[section] = end
-        if section == "今日待办" { groupEnds[group] = end }
+        if section == todoSectionName { groupEnds[group] = end }
         if !fence.isEmpty || frontmatter { valid = false }
     }
 
@@ -127,18 +161,18 @@ public struct Board {
         let t = tasks.first { $0.line == line }
         if ["add","edit"].contains(op), groups.isEmpty, Self.defaults.contains(group) {
             for key in Self.defaults {
-                insert("### " + key, in: "今日待办")
+                insert("### " + key, in: todoSectionName)
                 self = try Board(bytes)
             }
         }
         switch op {
         case "add":
             guard !title.isEmpty, categories.contains(group) else { throw BoardError.input }
-            insert("- [ ] " + title,in:"今日待办",group:group)
+            insert("- [ ] " + title,in:todoSectionName,group:group)
         case "edit":
             guard let t, !title.isEmpty, group == t.group || categories.contains(group) else { throw BoardError.input }
             if group == t.group { lines[line] = String(lines[line].dropLast(t.text.count)) + title }
-            else { insertThenRemove("- [\(t.checked ? "x" : " ")] " + title,section:"今日待办",group:group,line:line) }
+            else { insertThenRemove("- [\(t.checked ? "x" : " ")] " + title,section:todoSectionName,group:group,line:line) }
         case "delete":
             guard t != nil else { throw BoardError.input }
             lines.remove(at:line)
@@ -158,7 +192,7 @@ public struct Board {
             lines[line] = "- [x] " + record.stamp + " · " + group + " · " + title
         case "undo":
             guard let l = logs.first(where: { $0.line == line }) else { throw BoardError.input }
-            insertThenRemove("- [ ] " + l.text,section:"今日待办",group:l.group,line:line)
+            insertThenRemove("- [ ] " + l.text,section:todoSectionName,group:l.group,line:line)
         default: throw BoardError.input
         }
         return Data(lines.joined(separator:newline).utf8)
@@ -203,12 +237,12 @@ public struct Board {
         }
         if groups.isEmpty {
             for key in Self.defaults {
-                insert("### " + key, in: "今日待办")
+                insert("### " + key, in: todoSectionName)
                 self = try Board(bytes)
             }
         }
         switch operation {
-        case "addCategory": insert("### " + name, in:"今日待办")
+        case "addCategory": insert("### " + name, in: todoSectionName)
         case "renameCategory":
             guard let i = groups[old] else { throw BoardError.input }
             lines[i] = "### " + name
@@ -231,6 +265,26 @@ public struct Board {
             guard lines.indices.contains(idx) else { throw BoardError.input }
             lines.remove(at: idx)
         }
+        return bytes
+    }
+
+    public mutating func replaceLines(start: Int, end: Int, with rawText: String) throws -> Data {
+        guard valid else { throw BoardError.format }
+        guard start >= bodyStartLine, start <= end, end <= lines.count else { throw BoardError.input }
+        let normalized = rawText.replacingOccurrences(of: "\r\n", with: "\n")
+        let replacement = normalized.isEmpty ? [String]() : normalized.components(separatedBy: "\n")
+        lines.replaceSubrange(start..<end, with: replacement)
+        return bytes
+    }
+
+    public mutating func appendBody(_ rawText: String) throws -> Data {
+        guard valid else { throw BoardError.format }
+        let normalized = rawText.replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .newlines)
+        guard !normalized.isEmpty else { throw BoardError.input }
+        while lines.last == "" { lines.removeLast() }
+        if !lines.isEmpty { lines.append("") }
+        lines.append(contentsOf: normalized.components(separatedBy: "\n"))
+        lines.append("")
         return bytes
     }
 

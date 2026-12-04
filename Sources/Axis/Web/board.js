@@ -168,6 +168,7 @@ function openContextMenu(x, y, targetEl) {
     addItem(lbl, () => { if(state && !busy) editableEl._editOpen(); }, 'F2', true);
     addSep();
   }
+  addItem(t('添加 Markdown 区块…'), () => openAppendEditor());
   addItem(t('在文本编辑器打开 Markdown'), () => send('source'), '⌘E');
   addItem(t('选择 Markdown 文件…'), () => send('choose'), '⌘O');
   addItem(t('选择归档目录…'), () => send('chooseArchive'));
@@ -287,33 +288,12 @@ function records() {
     $('records').append(row);
   }
 }
+const openDetails = new Set();
+const closedDetails = new Set();
+
 function render(next) {
   if($('daily').inert) $('message').hidden = true;
   state = next; setLanguage(next.language); applyTheme(next.theme, next.customTheme); $('daily').inert = false;
-  const f = next.fields;
-  const field = key => f[key] || t('待设定');
-  $('north').textContent = f['主轴标题'] || f['长期事业'] || t('长期主轴');
-  $('wide').textContent = field('知识广度');
-  const deepVal = f['纵向能力'] || field('长期打磨的手艺');
-  $('deep').textContent = deepVal;
-  const focusVal = field('当前重点补齐的能力');
-  $('focus').textContent = t('当前突破口') + ' · ' + focusVal;
-  $('tSummary').textContent = [f['当前重点补齐的能力'], f['纵向能力'] || f['长期打磨的手艺']].filter(Boolean).join(' · ');
-  $('dimSummary').textContent = t('6 项');
-  $('directions').replaceChildren(...next.directions.map(d=>node('li',d)));
-  $('dimensions').replaceChildren(...dimensions.map(k=>{ const div = node('div',''); div.append(node('dt',t(k)),node('dd',field(k))); return div; }));
-
-  const hasGoal = Boolean((f['阶段目标'] || '').trim());
-  $('goal').textContent = hasGoal ? f['阶段目标'] : t('+ 设定阶段目标');
-  $('goalBtn').classList.toggle('is-empty', !hasGoal);
-  const ratio = /^(\d+)\s*\/\s*(\d+)$/.exec(f['进度'] || '');
-  $('ratio').textContent = f['进度'] || ''; $('missionTrack').hidden = !ratio;
-  if(ratio) $('missionTrack').firstChild.style.width = Math.min(100,100*Number(ratio[1])/Math.max(1,Number(ratio[2])))+'%';
-
-  $('miniFocus').textContent = focusVal; $('miniGoal').textContent = f['阶段目标'] || f['反馈机制'] || '';
-  $('minimal').hidden = !next.compact;
-  $('strategy').hidden = next.compact;
-  $('reference').hidden = next.compact;
   pressed('compact',next.compact); pressed('full',!next.compact); pressed('pin',next.pinned);
 
   const done = next.logs.filter(t=>t.stamp.startsWith(next.today)).length;
@@ -321,12 +301,51 @@ function render(next) {
   $('count').textContent = done+'/'+total;
   $('progress').style.width = (total ? done/total*100 : 0)+'%';
   $('category').replaceChildren(...options(next.categories,$('category').value));
-
-  const loop = next.hasLoop ? next.loop : ['学习','实践','反馈','认知升级'].map(t);
-  $('loopSteps').replaceChildren(...loop.map(v=>node('li',v)));
-  $('loopSummary').textContent = loop.slice(0,2).join(' → ') + (loop.length > 2 ? '…' : '');
-  $('miniDetail').hidden = !$('miniGoal').textContent;
   actions();
+
+  // Park the live Todo card safely before re-rendering dynamic Markdown canvas
+  $('todoHome').append($('daily'));
+  const canvas = $('canvas');
+  canvas.replaceChildren();
+
+  const bodyLines = (next.bodyMarkdown || '').split('\n');
+  const ctx = {
+    todoSectionName: next.todoSectionName || '今日待办',
+    hasTodoSection: Boolean(next.hasTodoSection),
+    todoRendered: false,
+    insideDetails: false
+  };
+  const blocks = AxisMD.parseBlocks(bodyLines, next.bodyStartLine || 0, ctx);
+
+  if(!blocks.length) {
+    const empty = node('div', ''); empty.className = 'empty-canvas';
+    empty.append(node('h2', t('空白 Markdown 看板')));
+    empty.append(node('p', t('Axis 按你写入的 Markdown 语法实时渲染，零写死板块。写入 # 标题、> 金句、- 待办或 <details> 即可自由定制。')));
+    const btns = node('div', ''); btns.className = 'empty-actions';
+    const writeBtn = node('button', t('写入内容…')); writeBtn.type = 'button'; writeBtn.className = 'primary';
+    writeBtn.onclick = () => openAppendEditor();
+    const openBtn = node('button', t('打开源文件')); openBtn.type = 'button';
+    openBtn.onclick = () => send('source');
+    btns.append(writeBtn, openBtn);
+    empty.append(btns);
+    canvas.append(empty);
+  } else {
+    AxisMD.renderBlocks(canvas, blocks, {
+      compact: Boolean(next.compact),
+      hasTodoSection: Boolean(next.hasTodoSection),
+      openDetails,
+      closedDetails,
+      t,
+      bindEdit: (dom, block, title) => {
+        editable(dom, () => openBlockEditor(block, title), () => t('编辑') + ' · ' + title);
+      },
+      mountTodoCard: (title) => {
+        $('todoTab').textContent = title || t('今日待办');
+        return $('daily');
+      }
+    });
+  }
+
   if(next.sourcePath) $('obPath').textContent = next.sourcePath;
   if(next.archivePath) $('obArchivePath').textContent = next.archivePath;
   if($('appSettings').open) syncAppSettings(next);
@@ -444,7 +463,6 @@ document.querySelector('header').addEventListener('mousedown', e => {
 $('todoTab').onclick = () => { logView = false; actions(); };
 $('logTab').onclick = () => { logView = true; actions(); };
 $('dates').onchange = records;
-$('goalBtn').onclick = () => { if(state && !busy) editSection('阶段目标'); };
 $('add').onsubmit = e => { e.preventDefault(); if($('entry').value.trim()) change('add',{text:$('entry').value,group:$('category').value}); };
 $('editForm').onsubmit = e => { e.preventDefault(); change(editing.stamp ? 'editLog' : 'edit',{text:$('editText').value,group:$('editGroup').value,line:editing.line},editRevision); };
 for(const k of ['up','down']) $(k).onclick = () => change(k,{line:editing.line},editRevision);
@@ -486,13 +504,29 @@ function editSection(section, focusKey) {
   $('settings').showModal();
   if(focusKey) $('settingsFields').querySelector('[data-field="'+focusKey+'"]').focus();
 }
-for(const block of document.querySelectorAll('[data-section]')) {
-  const sec = block.dataset.section;
-  editable(block, () => editSection(sec), () => t('编辑') + ' · ' + t(sec));
+let editingRange = null;
+function openBlockEditor(block, title) {
+  editingRange = { start: block.startLine, end: block.endLine };
+  beginSettings(t('编辑') + ' · ' + title);
+  settingsSection = '__block__';
+  const area = document.createElement('textarea');
+  area.className = 'md-editor-area';
+  area.value = block.raw;
+  settingField('Markdown 原文（清空保存即可删除该区块）', area);
+  $('settings').showModal();
+  area.focus();
 }
-editable($('focus'), () => editSection('T 型能力图', '当前重点补齐的能力'), () => t('编辑') + ' · ' + t('当前突破口'));
-editable($('miniFocus'), () => editSection('六个维度', '当前重点补齐的能力'), () => t('编辑') + ' · ' + t('当前突破口'));
-editable($('miniDetail'), () => editSection(state.fields['阶段目标'] ? '阶段目标' : '六个维度'), () => t('编辑') + ' · ' + t('阶段目标'));
+function openAppendEditor() {
+  editingRange = null;
+  beginSettings(t('添加 Markdown 区块'));
+  settingsSection = '__append__';
+  const area = document.createElement('textarea');
+  area.className = 'md-editor-area';
+  area.placeholder = '# 标题\n> 一句金句\n- 列表项\n- 目标 [1/3]';
+  settingField('Markdown 内容', area);
+  $('settings').showModal();
+  area.focus();
+}
 editable($('taskHeader'), () => manageCategory(), () => t('管理分类'));
 editable($('todo'), () => manageCategory(), () => t('管理分类'));
 function manageCategory(group) {
@@ -527,6 +561,12 @@ $('settingsForm').onsubmit = e => {
   e.preventDefault();
   if(settingsSection === '管理分类') {
     change($('categoryOperation').value,{group:$('categoryTarget').value,text:$('categoryName').value},editRevision);
+  } else if(settingsSection === '__block__' && editingRange) {
+    const text = $('settingsFields').querySelector('textarea')?.value ?? '';
+    change('replaceLines', {start: editingRange.start, end: editingRange.end, text}, editRevision);
+  } else if(settingsSection === '__append__') {
+    const text = $('settingsFields').querySelector('textarea')?.value ?? '';
+    if(text.trim()) change('appendBody', {text}, editRevision);
   } else {
     const values = {};
     for(const input of $('settingsFields').querySelectorAll('[data-field]')) values[input.dataset.field] = input.value;

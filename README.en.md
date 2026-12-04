@@ -22,12 +22,30 @@
 
 ## Why Axis
 
-- **Three-tier visual hierarchy**: Borderless North Star & long-term directions at the top → one elevated solid **Daily Actions** hero card in the middle → borderless single-line collapsible reference rows (T-shaped skills, six dimensions, milestone, daily loop) at the bottom.
+- **Pure Markdown syntax-driven engine, zero hardcoded sections (v2.0)**: An empty Markdown file is a blank canvas. Every visual component is driven strictly by standard Markdown syntax—build a North Star + Daily Actions + T-Chart + Mermaid Loop dashboard, or strip it down into a minimalist quote/scratchpad window.
 - **8 curated high-contrast themes + JSON import**: 4 crisp light themes (default `Warm Paper`) + 4 anti-submersion dark themes (`Signal Amber`, `Forest Pine`, `Espresso Gold`, `Obsidian Paper`) designed to stay unmistakably visible against dark macOS desktops, plus custom JSON token overrides.
-- **Two-way binding to a single local Markdown file**: Zero cloud accounts, zero proprietary databases. Point Axis to your Obsidian `Dashboard.md` (or any UTF-8 Markdown file); external edits auto-refresh in ~1 second while preserving YAML frontmatter and unrelated sections intact.
+- **Two-way binding to a single local Markdown file (File-over-App)**: Zero cloud accounts, zero proprietary databases. Point Axis to your Obsidian `Dashboard.md` (or any UTF-8 Markdown file); external edits auto-refresh in ~1 second, and double-clicking any block edits its exact Markdown lines losslessly while preserving YAML frontmatter.
 - **Automatic monthly archiving**: Keeps only the recent 7 days of completed items in your main board so it stays lean forever; older logs automatically roll into `Archive/YYYY-MM.md` alongside your board (or a custom archive folder) and remain seamlessly browsable by date inside Axis.
 - **Built to be AI-Agent-Friendly**: Designed for both humans and AI agents (Codex, Claude Code, AGY, WorkBuddy). `Axis.app` bundles an independent `AXIS-FORMAT.md` schema (zero collision with your Vault's `AGENTS.md`) plus a source DIY guide (`AGENTS.md`), and includes a one-click **Copy AI Agent Prompt** action that bundles your exact board path + format spec ready to paste into any agent.
-- **Lightweight native macOS craft**: Built with pure Swift & AppKit (~**1.4 MB** app bundle, zero third-party dependencies). Features custom global shortcut recording, always-on menu bar icon, optional Dock hiding, independent window sizing for Full/Compact modes, and instant EN/中文 UI switching.
+- **Lightweight native macOS craft**: Built with pure Swift & AppKit + system `WKWebView`, including a zero-dependency built-in Mermaid SVG renderer (~**1.4 MB** app bundle). Features custom global shortcut recording, always-on menu bar icon, optional Dock hiding, independent window sizing for Full/Compact modes, and instant EN/中文 UI switching.
+
+---
+
+## Markdown Syntax → Visual Component Mapping
+
+100% standard Markdown that stays clean and readable in Obsidian and GitHub:
+
+| Markdown Syntax | Axis Component | Typical Use |
+| :--- | :--- | :--- |
+| `# Title` | Accent-colored eyebrow label | Top section label (e.g. `# North Star` / `# Daily Motto`) |
+| `> Quote` | Bold large Hero display text | Core North Star statement / quote |
+| `## **Title**` | **Elevated Highlight Entity Card** (accent spine; prioritized in Compact mode) | Recommended for `## **Daily Actions**` (containing `- [ ]` activates progress bar, History tab & monthly archiving), or any focal card |
+| `- List item` | Accent `→` bullet list (supports `**bold**`, `` `code` ``, `#tag` pills) | Long-term directions / scratchpad notes |
+| `- Key: Value` | Left-right aligned property ledger (2+ consecutive lines) | Six dimensions / project metadata |
+| `- Text [2/4]` or `[65%]` | Auto-parsed slim progress bar with tabular ratio | Milestones / reading progress |
+| ```` ```t-chart ```` | Borderless architectural T-shaped skills diagram | Breadth / Depth / Focus breakdown |
+| ```` ```mermaid ```` | Built-in zero-dependency SVG flowchart / loop diagram | Daily loop / workflows (`flowchart LR / TD`) |
+| `<details><summary>` | Single-line collapsible reference row (nestable) | Low-frequency reference sections |
 
 ---
 
@@ -105,7 +123,7 @@ Use **Import Theme…** to load any `.json` file overriding CSS tokens from [the
 2. **Restraint & clarity**: One solid action card on screen, keeping focus locked on today's work while long-term context stays one glance away.
 3. **Safe writes first**: Every write checks file revision hashes, uses file coordination/locks and atomic replacement, and preserves both disk changes and drafts on conflict.
 
-v0.1.0 is the first public release. Track [Releases](https://github.com/huasan-labs/Axis/releases) for updates.
+v2.0.0 is out now. Track [Releases](https://github.com/huasan-labs/Axis/releases) and [CHANGELOG.md](CHANGELOG.md) for updates.
 
 ---
 

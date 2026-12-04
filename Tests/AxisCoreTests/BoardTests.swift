@@ -179,4 +179,34 @@ extension BoardTests {
         let second = try ArchiveStore.archiveOlderLogs(store: store, archiveDir: archiveDir, today: "2026-12-04", keepDays: 7)
         XCTAssertEqual(second, 0)
     }
+
+    func testReplaceLinesAndAppendBodyPreserveFrontmatter() throws {
+        let initial = """
+        ---
+        tags:
+          - axis/board
+        ---
+
+        # 自由主轴
+
+        > 慢就是顺，顺就是快。
+        """
+        var board = try Board(Data(initial.utf8))
+        XCTAssertEqual(board.bodyStartLine, 4)
+        XCTAssertFalse(board.hasTodoSection)
+        XCTAssertTrue(board.bodyMarkdown.contains("# 自由主轴"))
+
+        // Replace H1 line cleanly
+        let updated = try board.replaceLines(start: 5, end: 6, with: "# 新的标题")
+        let text = String(data: updated, encoding: .utf8)!
+        XCTAssertTrue(text.hasPrefix("---\ntags:\n  - axis/board\n---\n"))
+        XCTAssertTrue(text.contains("# 新的标题"))
+        XCTAssertFalse(text.contains("# 自由主轴"))
+
+        // Append a new block to body
+        var board2 = try Board(updated)
+        let appended = try board2.appendBody("## 临时灵感\n- 记录一条金句")
+        let text2 = String(data: appended, encoding: .utf8)!
+        XCTAssertTrue(text2.contains("## 临时灵感\n- 记录一条金句"))
+    }
 }

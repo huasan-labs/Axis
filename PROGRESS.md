@@ -6,7 +6,7 @@
 
 ## 当前进度
 
-2026-12-04 · **v0.1.3 已发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。已完成 AI Agent 友好化（内置 `AXIS-FORMAT.md` / `AGENTS.md` + 一键复制协作提示词 + 4.5 秒自动消失/点击关闭提示条）、左上角菜单栏激活修复与中英双语 README 同步；10/10 XCTest 通过，本机 `/Applications/Axis.app` 已更新运行，`.build` 缓存已清理。
+2026-12-04 · **v2.0.0（纯 Markdown 语法驱动自由看板引擎）已正式发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。11/11 XCTest 通过，App 体积保持 **1.4 MB**，已安装至 `/Applications/Axis.app` 运行，`.build` 缓存已清理。下一阶段计划：`v2.1.0` 多窗口支持（同时打开任意多个 `.md` 独立看板）。
 
 ## 关键技术决策
 
@@ -92,6 +92,11 @@
 - **开源仓库与双语文档**：在 `huasan-labs` 组织下创建公开仓库 `https://github.com/huasan-labs/Axis`，完成隐私脱敏核查、10 个 GitHub Topics 配置，以及按 `push-github` 规范重写的中英双语 [README.md](README.md) / [README.en.md](README.en.md)（含 Windows 版 Issue 入口，不含收款码）。
 - **Release 与 Homebrew Cask**：发布 `v0.1.1` Release（`Axis-0.1.1.zip` 1.0 MB，验证 `HTTP/2 200`），同步创建并更新 `https://github.com/huasan-labs/homebrew-tap` 的 `Casks/axis.rb`；用户可直接通过 `brew install --cask --no-quarantine huasan-labs/tap/axis` 安装。
 - **下一步接续动作**：
-  1. 截图并嵌入 `README.md` / `README.en.md` 展示深浅色主题界面（示范数据已准备好，产品介绍底稿已存至外置草稿箱）。
-  2. 后续如继续迭代新功能，发版时同步更新 `Info.plist`、`CHANGELOG.md`、GitHub Release 及 `huasan-labs/homebrew-tap/Casks/axis.rb`。
-  3. 待主号 `huasanai` 解封后，将其添加为 `huasan-labs` 组织 Owner 即可无缝接管，所有仓库与 Homebrew 地址零变更。
+  1. 开发 **v2.1.0 多窗口支持**：将 `main.swift` 的单窗口逻辑抽离为独立的 `BoardWindowController`，支持 `⌘N` 同时打开多个 `.md` 独立浮窗（各自记忆位置/尺寸/置顶/极简模式，全局快捷键一键全显隐，重启自动恢复）。
+  2. 为 `README.md` / `README.en.md` 补充 v2.0.0 实机截图。
+
+## v2.0.0 纯语法驱动自由 Markdown 渲染引擎
+
+- **零写死板块，空文件即空白画布**（`Sources/AxisCore/Board.swift`、`Sources/Axis/Web/markdown-view.js`、`index.html`、`board.js`）：彻底移除写死的「长期主轴 / 六个维度 / T 型能力图 / 每日闭环」固定壳子；`Board` 透出 `bodyMarkdown` / `bodyStartLine` 并新增无损行区间编辑 `replaceLines` 与 `appendBody`，新增回归测试 `testReplaceLinesAndAppendBodyPreserveFrontmatter`。
+- **语法 → 组件映射**：`#` 一级标题渲染 Hero 大标题、`>` 金句引语块、`- ` 要点列表（支持 `**粗体**` / `` `代码` `` / `#标签` 胶囊）、`- 键：值` 左右属性表、`- 文本 [2/4]` 或 `[65%]` 进度条、```` ```t-chart ```` 去框化 T 型能力图、```` ```mermaid ```` 内置零依赖原生 SVG 流程图/闭环图、`<details><summary>` 单行折叠参考区，以及高优先级的实体「待办主卡」（在极简模式中与顶部 `#` / `>` 一同聚焦展示）。
+- **验证**：`node --check`（3 个 JS 文件）通过，`swift test` 11/11 通过，`./scripts/build.sh` 打包签名通过（App 体积仍为 1.4 MB），已覆盖安装并启动 `/Applications/Axis.app` 待用户检查效果（暂未 push）。

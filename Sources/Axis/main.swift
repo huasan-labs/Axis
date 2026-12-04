@@ -572,7 +572,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
             last = b.revision; day = today; lastError = ""
             func rows(_ a:[Item]) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(a)) }
             let mergedLogs = ArchiveStore.loadLogs(in: archiveURL) + b.logs
-            var state:[String:Any] = ["language":english ? "en" : "zh","categories":b.categories,"sectionFields":Board.sectionFields,"loop":b.loop,"hasLoop":b.hasLoop,"revision":last,"sourceID":store.url.path,"sourcePath":store.url.path,"archivePath":archiveURL.path,"showOnboarding":!prefs.bool(forKey:"onboarded"),"hideDock":hideDock,"onceDaily":prefs.bool(forKey:"onceDaily"),"launchAtLogin":SMAppService.mainApp.status == .enabled,"fields":b.fields,"directions":b.directions,"tasks":try rows(b.tasks),"logs":try rows(mergedLogs),"pinned":pinned,"compact":compact,"today":day,"file":store.url.lastPathComponent,"key":activeHotKeyLabel,"theme":activeThemeId]
+            var state:[String:Any] = ["language":english ? "en" : "zh","categories":b.categories,"sectionFields":Board.sectionFields,"loop":b.loop,"hasLoop":b.hasLoop,"revision":last,"sourceID":store.url.path,"sourcePath":store.url.path,"archivePath":archiveURL.path,"bodyMarkdown":b.bodyMarkdown,"bodyStartLine":b.bodyStartLine,"todoSectionName":b.todoSectionName,"hasTodoSection":b.hasTodoSection,"showOnboarding":!prefs.bool(forKey:"onboarded"),"hideDock":hideDock,"onceDaily":prefs.bool(forKey:"onceDaily"),"launchAtLogin":SMAppService.mainApp.status == .enabled,"fields":b.fields,"directions":b.directions,"tasks":try rows(b.tasks),"logs":try rows(mergedLogs),"pinned":pinned,"compact":compact,"today":day,"file":store.url.lastPathComponent,"key":activeHotKeyLabel,"theme":activeThemeId]
             if let custom = customThemePayload() { state["customTheme"] = custom }
             send("render",state)
         } catch {
@@ -632,6 +632,12 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
                 guard p["sourceID"] as? String == store.url.path else { throw BoardError.stale }
                 let stamp = clock.string(from:Date())
                 try store.update(revision:p["revision"] as? String ?? "") {
+                    if op == "replaceLines" {
+                        return try $0.replaceLines(start: p["start"] as? Int ?? -1, end: p["end"] as? Int ?? -1, with: p["text"] as? String ?? "")
+                    }
+                    if op == "appendBody" {
+                        return try $0.appendBody(p["text"] as? String ?? "")
+                    }
                     if op == "section" {
                         return try $0.updateSection(p["group"] as? String ?? "", values: p["values"] as? [String:String] ?? [:], items: p["items"] as? [String] ?? [])
                     }
