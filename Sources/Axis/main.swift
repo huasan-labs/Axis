@@ -83,6 +83,12 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
                 if !FileManager.default.fileExists(atPath:file.path) {
                     try FileManager.default.copyItem(at:Bundle.main.resourceURL!.appendingPathComponent("Example.md"),to:file)
                 }
+                let guideDest = dir.appendingPathComponent("AXIS-FORMAT.md")
+                if !FileManager.default.fileExists(atPath:guideDest.path),
+                   let guideSrc = Bundle.main.resourceURL?.appendingPathComponent("AXIS-FORMAT.md"),
+                   FileManager.default.fileExists(atPath:guideSrc.path) {
+                    try? FileManager.default.copyItem(at:guideSrc,to:guideDest)
+                }
                 store = Store(file)
             }
         } catch { NSAlert(error:error).runModal(); NSApp.terminate(nil); return }
@@ -90,7 +96,7 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         config.userContentController.add(self,name:"axis")
         web = WKWebView(frame:.zero,configuration:config)
         web.navigationDelegate = self
-        panel = NSPanel(contentRect:NSRect(x:0,y:0,width:420,height:compact ? 420 : 720),styleMask:[.titled,.closable,.resizable,.miniaturizable,.nonactivatingPanel,.fullSizeContentView],backing:.buffered,defer:false)
+        panel = NSPanel(contentRect:NSRect(x:0,y:0,width:420,height:compact ? 420 : 720),styleMask:[.titled,.closable,.resizable,.miniaturizable,.fullSizeContentView],backing:.buffered,defer:false)
         panel.isReleasedWhenClosed = false
         panel.title = label("主轴 · Axis","Axis")
         panel.titlebarAppearsTransparent = true
@@ -217,6 +223,8 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         add(label("选择 Markdown 文件…", "Choose Markdown File…"), #selector(choose))
         add(label("选择归档目录…", "Choose Archive Folder…"), #selector(chooseArchiveDir))
         add(label("编辑当前 Markdown…", "Open Markdown in TextEdit…"), #selector(openEditor))
+        add(label("复制 AI Agent 协作提示词", "Copy AI Agent Prompt"), #selector(copyAgentPrompt))
+        add(label("打开 Agent 格式规范 (AXIS-FORMAT.md)", "Open Agent Guide (AXIS-FORMAT.md)"), #selector(openAgentGuide))
         add(label("数据位置与使用引导…", "File Locations & Setup Guide…"), #selector(showOnboardingMenu))
         m.addItem(.separator())
         let themeItem = m.addItem(withTitle: label("主题", "Theme"), action: nil, keyEquivalent: "")
@@ -348,6 +356,8 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         item(menu,label("选择 Markdown 文件…","Choose Markdown File…"),#selector(choose),"o")
         item(menu,label("选择归档目录…","Choose Archive Folder…"),#selector(chooseArchiveDir))
         item(menu,label("编辑当前 Markdown…","Open Markdown in TextEdit…"),#selector(openEditor),"e")
+        item(menu,label("复制 AI Agent 协作提示词","Copy AI Agent Prompt"),#selector(copyAgentPrompt))
+        item(menu,label("打开 Agent 格式规范 (AXIS-FORMAT.md)","Open Agent Guide (AXIS-FORMAT.md)"),#selector(openAgentGuide))
         item(menu,label("数据位置与使用引导…","File Locations & Setup Guide…"),#selector(showOnboardingMenu))
         item(menu,label("显示 / 隐藏","Show / Hide"),#selector(toggle))
         let keyMenuItem = menu.addItem(withTitle: label("全局快捷键","Global Shortcut"), action: nil, keyEquivalent: "")
@@ -363,6 +373,35 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         }
         panel.title = label("主轴 · Axis", "Axis")
         NSApp.mainMenu = bar
+    }
+    @objc func openAgentGuide() {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("AXIS-FORMAT.md"),
+              FileManager.default.fileExists(atPath: url.path) else {
+            alert(label("未找到内置的 AXIS-FORMAT.md 文件。", "Bundled AXIS-FORMAT.md not found."))
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+    @objc func copyAgentPrompt() {
+        let guideText: String = {
+            if let url = Bundle.main.resourceURL?.appendingPathComponent("AXIS-FORMAT.md"),
+               let text = try? String(contentsOf: url, encoding: .utf8) {
+                return text
+            }
+            return ""
+        }()
+        let prompt = """
+        请帮我维护我的 Axis 桌面看板文件（本地 Markdown 双向同步）：
+        - 主看板文件路径：\(store.url.path)
+        - 按月归档目录：\(archiveURL.path)
+
+        请严格遵循以下 Axis Markdown 格式规范（不要破坏已有 Frontmatter 和其他无关二级标题）：
+
+        \(guideText)
+        """
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(prompt, forType: .string)
+        send("notice", label("已复制 AI Agent 协作提示词（含当前文件路径与 AXIS-FORMAT 规范），直接粘贴给 Codex / Claude Code / AGY 即可。", "Copied AI Agent prompt (with file paths & AXIS-FORMAT spec) to clipboard."))
     }
     @objc func aboutAxis() {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
@@ -571,6 +610,8 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         case "drag":
             if let event = NSApp.currentEvent { panel.performDrag(with: event) }
             return
+        case "copyAgentPrompt": copyAgentPrompt(); return
+        case "openAgentGuide": openAgentGuide(); return
         case "hide": hidePanel(); return
         case "toggleHideDock":
             prefs.set(!hideDock, forKey: "hideDock")

@@ -6,7 +6,7 @@
 
 ## 当前进度
 
-2026-12-04 · **v0.1.1 已公开发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。已完成三段式视觉重构、8 套高对比主题 + JSON 导入、原生 App Icon、首次引导、按月冷热归档（10/10 XCTest 通过）、常驻状态栏图标、统一设置弹窗（`⌘,`）、右键上下文菜单、右下角 45° 缩放斜线与窗口尺寸记忆；本机 `/Applications/Axis.app`（1.4 MB）已安装运行，`.build` 缓存已清理。
+2026-12-04 · **v0.1.2 已发布上线**（`https://github.com/huasan-labs/Axis` + `huasan-labs/homebrew-tap`）。已修复选中窗口左上角不显示 `Axis` 菜单栏（移除 `.nonactivatingPanel`），并将 `AXIS-FORMAT.md` / `AGENTS.md` 随 App 一起打包内置，新增「一键复制 AI Agent 协作提示词」与「打开 Agent 格式规范」入口；10/10 XCTest 通过，本机 `/Applications/Axis.app` 已更新运行。
 
 ## 关键技术决策
 

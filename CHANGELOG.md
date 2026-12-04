@@ -1,5 +1,12 @@
 # 更新日志 · Changelog
 
+## [0.1.2] - 2026-12-04
+
+### AI Agent 友好化与原生菜单栏修复
+- **修复选中窗口左上角不显示 `Axis` 菜单栏**：移除 `NSPanel` 的 `.nonactivatingPanel` 标记，点击窗口即正常激活应用并在 macOS 左上角显示 `Axis | 看板 | 主题 | 编辑` 菜单栏（置顶与全屏辅助显示不受影响）。
+- **App 内置 Agent 协议与 DIY 指引**：打包脚本自动将 `AXIS-FORMAT.md` 与 `AGENTS.md` 随应用一起装入 `Axis.app/Contents/Resources/`，并在首次生成默认目录时附带 `AXIS-FORMAT.md`。
+- **一键复制 AI Agent 协作提示词**：在菜单栏「看板」、状态栏右键菜单及偏好设置（`⌘,`）新增「复制 AI Agent 协作提示词」与「打开 Agent 格式规范 (AXIS-FORMAT.md)」，直接带上当前文件路径与完整格式规范，粘贴给 Codex / Claude Code / AGY / WorkBuddy 即可零门槛协作。
+
 ## [0.1.1] - 2026-12-04
 
 ### 新增与交互优化

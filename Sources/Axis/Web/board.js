@@ -330,6 +330,7 @@ window.openAppSettings = openAppSettingsDialog;
 $('prefChooseSource').onclick = () => send('choose');
 $('prefChooseArchive').onclick = () => send('chooseArchive');
 $('prefCustomKey').onclick = () => { $('appSettings').close(); openShortcutDialog(state?.key); };
+$('prefCopyAgent').onclick = () => { $('appSettings').close(); send('copyAgentPrompt'); };
 $('prefHideDock').onchange = () => send('toggleHideDock');
 $('prefOnceDaily').onchange = () => send('toggleOnceDaily');
 $('prefLogin').onchange = () => send('toggleLaunchAtLogin');
