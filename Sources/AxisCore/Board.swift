@@ -225,12 +225,101 @@ public struct Board {
         return bytes
     }
 
+    public mutating func removeLogLines(_ indices: Set<Int>) throws -> Data {
+        guard valid else { throw BoardError.format }
+        for idx in indices.sorted(by: >) {
+            guard lines.indices.contains(idx) else { throw BoardError.input }
+            lines.remove(at: idx)
+        }
+        return bytes
+    }
+
     private mutating func insertThenRemove(_ value: String, section: String, group: String?, line: Int) {
         // Replace with a unique marker so insertion on either side preserves the source index.
         let marker = UUID().uuidString
         lines[line] = marker
         insert(value,in:section,group:group)
         lines.removeAll { $0 == marker }
+    }
+}
+
+public enum ArchiveStore {
+    private static let logPattern = #"^- \[x\] (\d{4}-\d\d-\d\d \d\d:\d\d) · (.*?) · (.+)$"#
+
+    public static func cutoffDate(today: String, keepDays: Int = 7) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        guard let date = f.date(from: today),
+              let cutoff = Calendar(identifier: .gregorian).date(byAdding: .day, value: -(max(1, keepDays) - 1), to: date) else {
+            return today
+        }
+        return f.string(from: cutoff)
+    }
+
+    public static func archiveOlderLogs(store: Store, archiveDir: URL, today: String, keepDays: Int = 7) throws -> Int {
+        let data = try Data(contentsOf: store.url)
+        let board = try Board(data)
+        let cutoff = cutoffDate(today: today, keepDays: keepDays)
+        let cold = board.logs.filter { String($0.stamp.prefix(10)) < cutoff }
+        guard !cold.isEmpty else { return 0 }
+
+        try FileManager.default.createDirectory(at: archiveDir, withIntermediateDirectories: true)
+        var byMonth = [String: [Item]]()
+        for item in cold {
+            let month = String(item.stamp.prefix(7))
+            byMonth[month, default: []].append(item)
+        }
+        // Write all monthly archive files safely before trimming the main board.
+        for (month, items) in byMonth {
+            let fileURL = archiveDir.appendingPathComponent("\(month).md")
+            var existingLines = [String]()
+            if let existingData = try? Data(contentsOf: fileURL),
+               let text = String(data: existingData, encoding: .utf8) {
+                existingLines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+                while existingLines.last == "" { existingLines.removeLast() }
+            } else {
+                existingLines = ["# 完成记录归档 · \(month)", ""]
+            }
+            let existingSet = Set(existingLines)
+            for item in items {
+                let row = "- [x] \(item.stamp) · \(item.group) · \(item.text)"
+                if !existingSet.contains(row) { existingLines.append(row) }
+            }
+            let out = existingLines.joined(separator: "\n") + "\n"
+            try Data(out.utf8).write(to: fileURL, options: .atomic)
+        }
+
+        let toRemove = Set(cold.map(\.line))
+        try store.update(revision: board.revision) { b in
+            try b.removeLogLines(toRemove)
+        }
+        return cold.count
+    }
+
+    public static func loadLogs(in archiveDir: URL) -> [Item] {
+        guard let files = try? FileManager.default.contentsOfDirectory(at: archiveDir, includingPropertiesForKeys: nil) else {
+            return []
+        }
+        let regex = try? NSRegularExpression(pattern: logPattern)
+        var items = [Item]()
+        for file in files where file.pathExtension == "md" {
+            guard let data = try? Data(contentsOf: file),
+                  let text = String(data: data, encoding: .utf8) else { continue }
+            for line in text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n") {
+                guard let regex,
+                      let m = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) else { continue }
+                let ns = line as NSString
+                items.append(Item(
+                    line: -1,
+                    text: ns.substring(with: m.range(at: 3)),
+                    group: ns.substring(with: m.range(at: 2)),
+                    stamp: ns.substring(with: m.range(at: 1)),
+                    checked: true
+                ))
+            }
+        }
+        return items.sorted { $0.stamp < $1.stamp }
     }
 }
 

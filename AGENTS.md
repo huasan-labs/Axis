@@ -38,3 +38,17 @@ For UI changes, select a disposable copy of `Example.md` with ⌘O. Exercise the
 ## Commits and Pull Requests
 
 Use a short imperative subject, following the initial commit, “Build local Markdown Axis dashboard for macOS.” In pull requests, describe the user-visible change and how you verified it. Link a related issue when available. For visual changes, include a screenshot using example data.
+
+## DIY & Customization Guide
+
+Axis is designed as a lightweight, hackable local Markdown dashboard. Use this map when customizing the source:
+
+| Customization Goal | Where to Edit | Notes |
+| --- | --- | --- |
+| Add or tweak color themes | `Sources/Axis/Web/themes.css` + `builtinThemes` in `Sources/Axis/main.swift` + `THEME_GROUPS` in `Sources/Axis/Web/board.js` | Keep `--card-*` variables isolated so dark-frame light-card themes (like `Obsidian Paper`) work cleanly. |
+| Change layout, typography, or interactions | `Sources/Axis/Web/index.html`, `style.css`, `board.js`, `language.js` | Rebuild with `./scripts/build.sh` after editing web assets so `build/Axis.app` picks up changes. |
+| Add new Markdown sections or fields | `Sources/AxisCore/Board.swift` + `Tests/AxisCoreTests/` | Preserve unknown headings, frontmatter, and legacy format compatibility; add XCTest cases. |
+| Change window behavior, menu bar, or shortcuts | `Sources/Axis/main.swift`, `Sources/Axis/PanelLayout.swift` | Bridge messages use `window.webkit.messageHandlers.axis.postMessage`. |
+| Replace the macOS App Icon | `Assets/AppIcon.icns`, `Info.plist`, `scripts/build.sh` | Run `touch build/Axis.app` after rebuilding to refresh Finder/Dock icon cache. |
+
+For external AI agents that only read/write the user's `Dashboard.md` without modifying Axis source code, point them to [AXIS-FORMAT.md](AXIS-FORMAT.md) instead of this repository's `AGENTS.md`.

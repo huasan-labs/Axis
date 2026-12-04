@@ -1,38 +1,219 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; connect-src 'none'"><link rel="stylesheet" href="style.css"><title>主轴 · Axis</title></head><body>
-<header><nav aria-label="展示模式"><button id="full">完整看板</button><button id="compact">极简模式</button></nav><button id="language" aria-label="界面语言">EN</button><button id="pin" title="切换窗口置顶"><svg viewBox="0 0 24 24"><path d="m15 3 6 6-4 1-3 5 1 2-2 1-3-4-6 6 5-7-3-3 2-2 2 1 4-3z"/></svg><span>置顶</span></button></header>
-<main><div id="message" role="status" hidden></div>
-<div id="strategy">
-  <section class="block" data-section="长期主轴">
-    <p class="eyebrow">长期主轴</p><h1 id="north"></h1>
-  </section>
-  <section class="block" data-section="中长期方向">
-    <small>中长期方向</small><ul id="directions"></ul>
-  </section>
-  <section class="block" data-section="T 型能力图">
-    <small>T 型能力图</small>
-    <div class="diagram" aria-label="T 型能力图">
-      <div class="breadth"><small>知识广度</small><strong id="wide"></strong></div>
-      <div class="depth"><small>长期手艺</small><strong id="deep"></strong></div>
-      <div class="focus" id="focus"></div>
+<html lang="zh-CN" data-theme="warm-paper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; connect-src 'none'">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="style.css">
+  <title>主轴 · Axis</title>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="win-top-edge"></div>
+
+    <header>
+      <nav aria-label="展示模式" class="mode-switch">
+        <button id="full">完整看板</button>
+        <button id="compact">极简模式</button>
+      </nav>
+      <div class="header-actions">
+        <div class="theme-picker">
+          <button id="themeBtn" type="button" title="切换主题" aria-haspopup="menu" aria-expanded="false">
+            <span class="theme-dot" id="themeDot"></span>
+            <span id="themeBtnLabel">主题</span>
+          </button>
+          <div id="themeMenu" class="theme-menu" role="menu" hidden></div>
+        </div>
+        <button id="language" aria-label="界面语言">EN</button>
+        <button id="pin" title="切换窗口置顶">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+          <span>置顶</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div id="message" role="status" hidden></div>
+
+      <!-- TIER 1: Borderless North Star Anchor -->
+      <div id="strategy">
+        <div class="north-zone">
+          <section class="zone" data-section="长期主轴">
+            <p class="north-eyebrow">长期主轴</p>
+            <h1 id="north"></h1>
+          </section>
+          <section class="zone directions-zone" data-section="中长期方向">
+            <ul id="directions"></ul>
+          </section>
+        </div>
+      </div>
+
+      <section id="minimal" hidden>
+        <div class="zone" data-section="六个维度">
+          <p class="north-eyebrow">当前突破口</p>
+          <h1 id="miniFocus"></h1>
+        </div>
+        <div class="zone" id="miniDetail">
+          <p id="miniGoal"></p>
+        </div>
+      </section>
+
+      <!-- TIER 2: Sole Solid Entity Card (Hero Todo Card) -->
+      <section id="daily" class="hero-todo-card">
+        <div class="hero-todo-spine" aria-hidden="true"></div>
+        <div id="taskHeader" class="card-header">
+          <nav aria-label="任务视图" class="card-tabs">
+            <button id="todoTab">今日待办</button>
+            <button id="logTab">完成记录</button>
+          </nav>
+          <span id="count"></span>
+        </div>
+        <div class="card-track"><b id="progress"></b></div>
+
+        <div id="todo" class="card-body">
+          <div id="tasks"></div>
+          <form id="add">
+            <select id="category" aria-label="新增任务类别">
+              <option>学习</option>
+              <option>实践</option>
+            </select>
+            <input id="entry" placeholder="新增任务…" aria-label="新增任务内容" autocomplete="off" required>
+            <button class="add-btn" aria-label="添加任务">＋</button>
+          </form>
+        </div>
+
+        <div id="log" class="card-body" hidden>
+          <label class="date">记录日期 <select id="dates"></select></label>
+          <div id="records"></div>
+        </div>
+      </section>
+
+      <!-- TIER 3: Borderless Single-Line Collapsible Strategic Reference -->
+      <div id="reference">
+        <details class="ref-disclosure" data-section="T 型能力图" id="tChartDetails">
+          <summary>
+            <span class="ref-title">T 型能力图</span>
+            <span class="ref-right"><span class="ref-meta" id="tSummary"></span><span class="ref-chev" aria-hidden="true">›</span></span>
+          </summary>
+          <div class="diagram" aria-label="T 型能力图">
+            <div class="breadth">
+              <small>知识广度</small>
+              <strong id="wide"></strong>
+            </div>
+            <div class="depth">
+              <small>长期手艺</small>
+              <strong id="deep"></strong>
+            </div>
+            <div class="t-stem" aria-hidden="true"></div>
+            <div class="focus" id="focus"></div>
+          </div>
+        </details>
+
+        <details class="ref-disclosure" data-section="六个维度" id="details">
+          <summary>
+            <span class="ref-title">六个维度</span>
+            <span class="ref-right"><span class="ref-meta" id="dimSummary"></span><span class="ref-chev" aria-hidden="true">›</span></span>
+          </summary>
+          <dl id="dimensions"></dl>
+        </details>
+
+        <section class="ref-row" data-section="阶段目标" id="milestoneRow">
+          <div class="ref-row-main">
+            <span class="ref-title">阶段目标</span>
+            <div class="ref-row-value">
+              <button type="button" id="goalBtn" class="goal-trigger"><span id="goal"></span></button>
+              <span id="ratio"></span>
+            </div>
+          </div>
+          <div class="ref-track" id="missionTrack"><b></b></div>
+        </section>
+
+        <details class="ref-disclosure" data-section="每日闭环" id="dailyLoop">
+          <summary>
+            <span class="ref-title">每日闭环</span>
+            <span class="ref-right"><span class="ref-meta" id="loopSummary"></span><span class="ref-chev" aria-hidden="true">›</span></span>
+          </summary>
+          <ol id="loopSteps"></ol>
+        </details>
+      </div>
+    </main>
+
+    <footer>
+      <button id="source" title="用文本编辑打开 Markdown">◇ <span id="file">本地 Markdown</span> ↗</button>
+      <button id="key" type="button" title="自定义全局快捷键"></button>
+    </footer>
+  </div>
+
+  <dialog id="editor">
+    <form id="editForm">
+      <h2 id="itemTitle">编辑行动</h2>
+      <small role="status" id="editStatus"></small>
+      <label>任务内容<input id="editText" required></label>
+      <label>任务类别<select id="editGroup"></select></label>
+      <div class="tools">
+        <button type="button" id="up">上移</button>
+        <button type="button" id="down">下移</button>
+        <button type="button" id="delete">删除</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="cancel">取消</button>
+        <button class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings">
+    <form id="settingsForm">
+      <h2 id="settingsTitle"></h2>
+      <p id="settingsError" role="status"></p>
+      <div id="settingsFields"></div>
+      <div class="actions">
+        <button id="settingsCancel" type="button">取消</button>
+        <button class="primary" id="settingsSave">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="onboarding">
+    <p class="ob-eyebrow">WELCOME TO AXIS</p>
+    <h2>欢迎使用主轴 · Axis</h2>
+    <p class="ob-lead">你的所有长期方向、每日待办与完成归档都只保存在本地单个 Markdown 文件中，无云端账号，兼容 Obsidian 与任意编辑器。</p>
+    <div class="ob-card">
+      <div class="ob-label">当前看板文件（Dashboard.md / Board.md）</div>
+      <div class="ob-path" id="obPath"></div>
+      <p class="ob-note">随时可按 ⌘O 或点击下方按钮切换到你的 Obsidian 看板文件。</p>
     </div>
-  </section>
-  <details class="block" data-section="六个维度" id="details"><summary>六个维度</summary><dl id="dimensions"></dl></details>
-  <section class="block" data-section="阶段目标">
-    <p class="eyebrow">阶段目标</p><div class="between"><b id="goal"></b><span id="ratio"></span></div>
-    <div class="track" id="missionTrack"><b></b></div>
-  </section>
-</div>
-<section id="minimal" hidden>
-  <div class="block" data-section="六个维度"><p class="eyebrow">当前突破口</p><h1 id="miniFocus"></h1></div>
-  <div class="block" id="miniDetail"><p id="miniGoal"></p></div>
-</section>
-<section id="daily" class="block"><div id="taskHeader"><div class="between"><p class="eyebrow">今日待办</p><small id="count"></small></div><div class="track"><b id="progress"></b></div></div>
-<nav aria-label="任务视图"><button id="todoTab">今日待办</button><button id="logTab">完成记录</button></nav>
-<div id="todo"><div id="tasks"></div><form id="add"><select id="category" aria-label="新增任务类别"><option>学习</option><option>实践</option></select><input id="entry" placeholder="新增任务…" aria-label="新增任务内容" autocomplete="off" required><button class="primary" aria-label="添加任务">＋</button></form></div>
-<div id="log" hidden><label class="date">记录日期 <select id="dates"></select></label><div id="records"></div></div></section>
-<details class="block" data-section="每日闭环" id="dailyLoop"><summary>每日闭环</summary><ol id="loopSteps"></ol></details>
-</main><footer><button id="source" title="用文本编辑打开 Markdown">◇ <span id="file">本地 Markdown</span> ↗</button><span id="key"></span></footer>
-<dialog id="editor"><form id="editForm"><h2 id="itemTitle">编辑行动</h2><small role="status" id="editStatus"></small><label>任务内容<input id="editText" required></label><label>任务类别<select id="editGroup"></select></label><div class="tools"><button type="button" id="up">上移</button><button type="button" id="down">下移</button><button type="button" id="delete">删除</button></div><div class="actions"><button type="button" id="cancel">取消</button><button class="primary">保存</button></div></form></dialog>
-<dialog id="settings"><form id="settingsForm"><h2 id="settingsTitle"></h2><p id="settingsError" role="status"></p><div id="settingsFields"></div><div class="actions"><button id="settingsCancel" type="button">取消</button><button class="primary" id="settingsSave">保存</button></div></form></dialog>
-<script src="language.js"></script><script src="board.js"></script></body></html>
+    <div class="ob-card">
+      <div class="ob-label">完成归档目录（近 7 天留在主文件，更早按月归档为 YYYY-MM.md）</div>
+      <div class="ob-path" id="obArchivePath"></div>
+      <p class="ob-note">默认紧跟主文件同级的 Archive 目录，天然兼容 Obsidian 与云同步，也可随时在「看板 → 选择归档目录…」自定义。</p>
+    </div>
+    <ul class="ob-tips">
+      <li>双击任意区块或聚焦后按 F2 即可直接编辑内容。</li>
+      <li>全局快捷键（默认 ⌃ ⌥ Space）随时呼出或隐藏看板。</li>
+    </ul>
+    <div class="actions">
+      <button type="button" id="obChoose">选择主文件…</button>
+      <button type="button" id="obChooseArchive">选择归档目录…</button>
+      <button type="button" class="primary" id="obStart">开始使用</button>
+    </div>
+  </dialog>
+
+  <dialog id="shortcutDialog">
+    <h2>自定义全局快捷键</h2>
+    <p class="ob-lead">按下至少包含一个修饰键（⌃ ⌥ ⇧ ⌘）的快捷键组合，松开后点击保存生效。</p>
+    <div id="shortcutCapture" class="shortcut-capture" tabindex="0">请直接按下快捷键组合…</div>
+    <p id="shortcutError" role="status"></p>
+    <div class="actions">
+      <button type="button" id="shortcutCancel">取消</button>
+      <button type="button" class="primary" id="shortcutSave" disabled>保存</button>
+    </div>
+  </dialog>
+
+  <div id="hoverTip" role="tooltip" aria-hidden="true"></div>
+
+  <script src="language.js"></script>
+  <script src="board.js"></script>
+</body>
+</html>

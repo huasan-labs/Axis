@@ -137,4 +137,46 @@ extension BoardTests {
         })
         XCTAssertEqual(try Data(contentsOf:url),external)
     }
+
+    func testMonthlyArchiveMovesOldLogsAndKeepsRecentSevenDays() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let boardURL = root.appendingPathComponent("Dashboard.md")
+        let archiveDir = root.appendingPathComponent("Archive")
+        let raw = """
+        ## 今日待办
+        ### learn
+        - [ ] 未完成任务
+        ## 完成记录
+        - [x] 2026-10-15 09:00 · learn · 十月旧记录
+        - [x] 2026-11-27 18:00 · build · 超过七天记录
+        - [x] 2026-11-28 08:30 · build · 恰好第七天保留
+        - [x] 2026-12-04 10:00 · publish · 今日完成
+        """
+        try Data(raw.utf8).write(to: boardURL)
+        let store = Store(boardURL)
+        let moved = try ArchiveStore.archiveOlderLogs(store: store, archiveDir: archiveDir, today: "2026-12-04", keepDays: 7)
+        XCTAssertEqual(moved, 2)
+
+        // Main board keeps only recent 7 days (2026-11-28 .. 2026-12-04) and tasks untouched
+        let updated = try Board(Data(contentsOf: boardURL))
+        XCTAssertEqual(updated.tasks.map(\.text), ["未完成任务"])
+        XCTAssertEqual(updated.logs.map(\.text), ["恰好第七天保留", "今日完成"])
+
+        // Monthly archive files created cleanly
+        let oct = try String(contentsOf: archiveDir.appendingPathComponent("2026-10.md"), encoding: .utf8)
+        let nov = try String(contentsOf: archiveDir.appendingPathComponent("2026-11.md"), encoding: .utf8)
+        XCTAssertTrue(oct.contains("- [x] 2026-10-15 09:00 · learn · 十月旧记录"))
+        XCTAssertTrue(nov.contains("- [x] 2026-11-27 18:00 · build · 超过七天记录"))
+
+        // Unified archive loader reads both months in chronological order
+        let cold = ArchiveStore.loadLogs(in: archiveDir)
+        XCTAssertEqual(cold.map(\.text), ["十月旧记录", "超过七天记录"])
+        XCTAssertTrue(cold.allSatisfy { $0.line == -1 })
+
+        // Re-running is idempotent
+        let second = try ArchiveStore.archiveOlderLogs(store: store, archiveDir: archiveDir, today: "2026-12-04", keepDays: 7)
+        XCTAssertEqual(second, 0)
+    }
 }

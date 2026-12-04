@@ -49,3 +49,26 @@
 ## T 型能力图突破口编辑
 
 图中「当前突破口」引用六个维度的「当前重点补齐的能力」。已补齐 T 图编辑表单第三项，并为突破口节点增加直接双击定位；安装版表单已读回「当前突破口」的实际值。新增回归测试验证了已有字段原位写回、缺失字段补入六个维度，以及不产生重复字段。
+
+## 8 套高对比主题精简、微悬浮提示、App Icon、首次引导与 README
+
+- **主题精简与高对比拉升**（`Sources/Axis/Web/themes.css`、`board.js`、`main.swift`）：收拢为 **8 套精选主题**（4 套高醒目浅色：`Warm Paper`、`Sage Mist`、`Latte Cream`、`Studio Slate` + 4 套高醒目暗黑：`Signal Amber`、`Forest Pine`、`Espresso Gold`、`Obsidian Paper`）并保留 `Import Theme…` JSON 导入；大幅提高暗色主题字色亮度与浅色主题字色深度，解决文字不清问题。
+- **去除右上角编辑遮挡 + 圆角微悬浮气泡**（`Sources/Axis/Web/style.css`、`board.js`、`index.html`）：移除遮挡正文的 `.edit-hint` 角落按钮与原生方框 tooltip，改为悬停 420ms 后出现的圆角微悬浮提示气泡（`#hoverTip`）。
+- **App Icon 与打包集成**（`Assets/AppIcon.icns`、`Assets/AppIcon.png`、`Info.plist`、`scripts/build.sh`）：设计并生成黑曜石圆角底 + 象牙白 T 型主轴 + 信号橙核心交点的 macOS 原生多分辨率 `.icns` 图标，写入 `CFBundleIconFile` 并随 Release 脚本自动打包签名。
+- **首次使用引导**（`Sources/Axis/Web/index.html`、`board.js`、`language.js`、`main.swift`）：新增 `#onboarding` 首次引导弹窗，清晰展示当前 `Dashboard.md / Board.md` 路径与 `## 完成记录` 归档机制，支持一键选择已有 Markdown 文件，并在「看板」菜单保留随时重开入口。
+- **文档更新**（`README.md`）：重写新版 `README.md`（含图标展示、三段式架构、8 套主题说明、首次引导与 Markdown 结构），按用户要求暂不执行 `git push`。
+- **验证**：`node --check` 校验通过，`swift test` 9/9 通过，`./scripts/build.sh` 构建签名并打包 `AppIcon.icns` 通过，已重启 `build/Axis.app` 验收。
+
+## 菜单栏模式、自定义快捷键、5 秒提示与 Agent 协议文档
+
+- **提示自动收起**（`Sources/Axis/Web/board.js`）：圆角微悬浮编辑提示气泡显示 5 秒后自动隐藏。
+- **菜单栏常驻模式**（`Sources/Axis/main.swift`）：新增「仅在菜单栏显示（隐藏 Dock 图标）」设置（`hideDock` 持久化），切换至 `.accessory` 模式并在系统菜单栏展示极简模板 T 型图标（左键显隐窗口，右键弹出完整功能菜单）。
+- **自定义全局快捷键**（`Sources/Axis/main.swift`、`index.html`、`style.css`、`board.js`、`language.js`）：在「全局快捷键」菜单与底栏快捷键胶囊增加「自定义…」录制弹窗，支持捕获含修饰键的组合并校验冲突后持久化。
+- **Agent 协议与 DIY 指引**（`AXIS-FORMAT.md`、`AGENTS.md`、`README.md`）：新增独立 `AXIS-FORMAT.md` 避免与外部知识库 `AGENTS.md` 冲突，并在仓库 `AGENTS.md` 补充 DIY 定制速查表。
+- **验证**：`node --check` 校验通过，`swift test` 9/9 通过，`./scripts/build.sh` 打包签名通过，已重启 `build/Axis.app`。
+
+## 冷热分离按月归档（保留 7 天 + `Archive/YYYY-MM.md`）
+
+- **核心归档引擎**（`Sources/AxisCore/Board.swift`、`Tests/AxisCoreTests/BoardTests.swift`）：新增 `ArchiveStore`，自动将早于最近 7 天的完成记录先原子写入同级 `Archive/YYYY-MM.md`（幂等去重），确认落盘后再从主看板 `## 完成记录` 移除；支持统一加载历史冷归档。新增回归测试 `testMonthlyArchiveMovesOldLogsAndKeepsRecentSevenDays`。
+- **归档目录自定义与合并展示**（`Sources/Axis/main.swift`、`index.html`、`board.js`、`style.css`、`language.js`）：默认使用主文件同级 `Archive/`，支持在「看板 → 选择归档目录…」与首次引导弹窗自定义目录并持久化；「完成记录」视图无缝合并近 7 天热记录与按月冷归档（冷归档显示「已归档」徽章）。
+- **验证**：`node --check` 校验通过，`swift test` 10/10 通过，`./scripts/build.sh` 打包签名通过，已重启 `build/Axis.app` 并完成本地 Git 提交（未 push）。

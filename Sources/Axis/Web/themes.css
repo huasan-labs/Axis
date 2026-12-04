@@ -1,0 +1,426 @@
+/* ==========================================================================
+   Axis Theme System — 8 Curated High-Contrast Themes (4 Light + 4 Dark)
+   Group 1 (High-Contrast Light): warm-paper, sage-mist, latte-cream, studio-slate
+   Group 2 (High-Visibility Dark): signal-amber, forest-pine, espresso-gold, obsidian-paper
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-mono: "JetBrains Maple Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Default fallback = Warm Paper */
+  --win-bg: #F3EFE6;
+  --win-wash: none;
+  --win-border: 1px solid #DFD7C8;
+  --top-edge-h: 0px;
+  --top-edge-bg: transparent;
+  --top-edge-glow: none;
+
+  --text-primary: #14110E;
+  --text-secondary: #36302A;
+  --text-muted: #5C534A;
+  --accent: #C84B1F;
+  --accent-soft: rgba(200, 75, 31, 0.12);
+  --hairline: rgba(20, 17, 14, 0.11);
+  --seg-bg: rgba(20, 17, 14, 0.065);
+  --seg-active: #FAF8F3;
+
+  --card-bg: #FAF8F3;
+  --card-header-bg: rgba(234, 228, 215, 0.55);
+  --card-border: 1px solid #DDD4C3;
+  --card-spine: transparent;
+  --card-spine-w: 0px;
+  --card-shadow: 0 2px 10px rgba(20, 17, 14, 0.055), 0 1px 2px rgba(20, 17, 14, 0.04);
+  --card-text: #14110E;
+  --card-text-muted: #544B42;
+  --card-accent: #C84B1F;
+  --card-hairline: rgba(20, 17, 14, 0.11);
+  --card-hover: rgba(20, 17, 14, 0.045);
+  --checkbox-ring: #7D7368;
+  --checkbox-check: #FFFFFF;
+
+  --t-neutral-bg: #EAE4D7;
+  --t-accent-bg: #F2E1D4;
+
+  --dialog-bg: #FAF8F3;
+  --dialog-border: #D6CCB9;
+  --tip-bg: #1C1917;
+  --tip-ink: #FAF8F3;
+  --primary-bg: #C84B1F;
+  --primary-ink: #FFFFFF;
+  --warning: #8A4300;
+  --warning-bg: #FCEBD2;
+  --destructive: #C02633;
+  --destructive-soft: rgba(192, 38, 51, 0.11);
+}
+
+/* ==========================================================================
+   GROUP 1 · HIGH-CONTRAST LIGHT THEMES (4 Curated Light Themes)
+   ========================================================================== */
+
+:root[data-theme="warm-paper"] {
+  color-scheme: light;
+  --win-bg: #F3EFE6;
+  --win-wash: none;
+  --win-border: 1px solid #DFD7C8;
+  --top-edge-h: 0px;
+  --top-edge-bg: transparent;
+  --top-edge-glow: none;
+
+  --text-primary: #14110E;
+  --text-secondary: #36302A;
+  --text-muted: #5C534A;
+  --accent: #C84B1F;
+  --accent-soft: rgba(200, 75, 31, 0.12);
+  --hairline: rgba(20, 17, 14, 0.11);
+  --seg-bg: rgba(20, 17, 14, 0.065);
+  --seg-active: #FAF8F3;
+
+  --card-bg: #FAF8F3;
+  --card-header-bg: rgba(234, 228, 215, 0.55);
+  --card-border: 1px solid #DDD4C3;
+  --card-spine: transparent;
+  --card-spine-w: 0px;
+  --card-shadow: 0 2px 10px rgba(20, 17, 14, 0.055), 0 1px 2px rgba(20, 17, 14, 0.04);
+  --card-text: #14110E;
+  --card-text-muted: #544B42;
+  --card-accent: #C84B1F;
+  --card-hairline: rgba(20, 17, 14, 0.11);
+  --card-hover: rgba(20, 17, 14, 0.045);
+  --checkbox-ring: #7D7368;
+  --checkbox-check: #FFFFFF;
+
+  --t-neutral-bg: #EAE4D7;
+  --t-accent-bg: #F2E1D4;
+
+  --dialog-bg: #FAF8F3;
+  --dialog-border: #D6CCB9;
+  --tip-bg: #1C1917;
+  --tip-ink: #FAF8F3;
+  --primary-bg: #C84B1F;
+  --primary-ink: #FFFFFF;
+}
+
+:root[data-theme="sage-mist"] {
+  color-scheme: light;
+  --win-bg: #EBF2EE;
+  --win-wash: none;
+  --win-border: 1px solid #D3E0D8;
+  --top-edge-h: 0px;
+  --top-edge-bg: transparent;
+  --top-edge-glow: none;
+
+  --text-primary: #0D1B15;
+  --text-secondary: #264035;
+  --text-muted: #4C695C;
+  --accent: #186A45;
+  --accent-soft: rgba(24, 106, 69, 0.12);
+  --hairline: rgba(13, 27, 21, 0.10);
+  --seg-bg: rgba(13, 27, 21, 0.06);
+  --seg-active: #F8FBF9;
+
+  --card-bg: #F8FBF9;
+  --card-header-bg: rgba(223, 234, 228, 0.55);
+  --card-border: 1px solid #D0DFD6;
+  --card-spine: transparent;
+  --card-spine-w: 0px;
+  --card-shadow: 0 2px 10px rgba(13, 27, 21, 0.05), 0 1px 2px rgba(13, 27, 21, 0.035);
+  --card-text: #0D1B15;
+  --card-text-muted: #466155;
+  --card-accent: #186A45;
+  --card-hairline: rgba(13, 27, 21, 0.10);
+  --card-hover: rgba(24, 106, 69, 0.05);
+  --checkbox-ring: #688577;
+  --checkbox-check: #FFFFFF;
+
+  --t-neutral-bg: #DFEAE4;
+  --t-accent-bg: #D5ECE0;
+
+  --dialog-bg: #F8FBF9;
+  --dialog-border: #C9DBD0;
+  --tip-bg: #0D1F1A;
+  --tip-ink: #F4FAF7;
+  --primary-bg: #186A45;
+  --primary-ink: #FFFFFF;
+}
+
+:root[data-theme="latte-cream"] {
+  color-scheme: light;
+  --win-bg: #F2EADF;
+  --win-wash: none;
+  --win-border: 1px solid #DDD0BE;
+  --top-edge-h: 0px;
+  --top-edge-bg: transparent;
+  --top-edge-glow: none;
+
+  --text-primary: #1A130C;
+  --text-secondary: #3F3123;
+  --text-muted: #695745;
+  --accent: #A95610;
+  --accent-soft: rgba(169, 86, 16, 0.12);
+  --hairline: rgba(26, 19, 12, 0.11);
+  --seg-bg: rgba(26, 19, 12, 0.065);
+  --seg-active: #FAF5ED;
+
+  --card-bg: #FAF5ED;
+  --card-header-bg: rgba(232, 221, 208, 0.55);
+  --card-border: 1px solid #DACBB7;
+  --card-spine: transparent;
+  --card-spine-w: 0px;
+  --card-shadow: 0 2px 10px rgba(26, 19, 12, 0.055), 0 1px 2px rgba(26, 19, 12, 0.04);
+  --card-text: #1A130C;
+  --card-text-muted: #614F3E;
+  --card-accent: #A95610;
+  --card-hairline: rgba(26, 19, 12, 0.11);
+  --card-hover: rgba(169, 86, 16, 0.05);
+  --checkbox-ring: #87725E;
+  --checkbox-check: #FFFFFF;
+
+  --t-neutral-bg: #E8DDD0;
+  --t-accent-bg: #F2E0CA;
+
+  --dialog-bg: #FAF5ED;
+  --dialog-border: #D5C5AF;
+  --tip-bg: #1E1512;
+  --tip-ink: #FAF5ED;
+  --primary-bg: #A95610;
+  --primary-ink: #FFFFFF;
+}
+
+:root[data-theme="studio-slate"] {
+  color-scheme: light;
+  --win-bg: #E6E8EE;
+  --win-wash: none;
+  --win-border: 1px solid #D0D4DF;
+  --top-edge-h: 0px;
+  --top-edge-bg: transparent;
+  --top-edge-glow: none;
+
+  --text-primary: #101318;
+  --text-secondary: #303642;
+  --text-muted: #555D6E;
+  --accent: #C84B1F;
+  --accent-soft: rgba(200, 75, 31, 0.11);
+  --hairline: rgba(16, 19, 24, 0.10);
+  --seg-bg: rgba(16, 19, 24, 0.065);
+  --seg-active: #FFFFFF;
+
+  /* Crisp white hero card with terracotta spine over cool slate canvas */
+  --card-bg: #FFFFFF;
+  --card-header-bg: #F6F7FA;
+  --card-border: 1px solid #D3D8E3;
+  --card-spine: #C84B1F;
+  --card-spine-w: 3px;
+  --card-shadow: 0 3px 12px rgba(16, 19, 24, 0.065), 0 1px 2px rgba(16, 19, 24, 0.04);
+  --card-text: #101318;
+  --card-text-muted: #4F5666;
+  --card-accent: #C84B1F;
+  --card-hairline: rgba(16, 19, 24, 0.10);
+  --card-hover: rgba(16, 19, 24, 0.04);
+  --checkbox-ring: #767F91;
+  --checkbox-check: #FFFFFF;
+
+  --t-neutral-bg: #DBDDE6;
+  --t-accent-bg: #F6E6DF;
+
+  --dialog-bg: #FFFFFF;
+  --dialog-border: #CFD4E0;
+  --tip-bg: #14171F;
+  --tip-ink: #FFFFFF;
+  --primary-bg: #101318;
+  --primary-ink: #FFFFFF;
+}
+
+/* ==========================================================================
+   GROUP 2 · HIGH-VISIBILITY DARK THEMES (Anti-submersion + Crisp White Ink)
+   ========================================================================== */
+
+:root[data-theme="signal-amber"] {
+  color-scheme: dark;
+  --win-bg: #131211;
+  --win-wash: radial-gradient(circle at 50% 0%, rgba(255, 107, 43, 0.14) 0%, transparent 52%);
+  --win-border: 1.5px solid #FF6B2B;
+  --top-edge-h: 3px;
+  --top-edge-bg: linear-gradient(90deg, #FF551A 0%, #FF8A3D 50%, #FF551A 100%);
+  --top-edge-glow: 0 2px 14px rgba(255, 107, 43, 0.65);
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #DCD6CD;
+  --text-muted: #ADA59B;
+  --accent: #FF834A;
+  --accent-soft: rgba(255, 107, 43, 0.18);
+  --hairline: rgba(255, 240, 228, 0.12);
+  --seg-bg: rgba(255, 255, 255, 0.08);
+  --seg-active: #2B2622;
+
+  --card-bg: #1C1917;
+  --card-header-bg: #271C16;
+  --card-border: 1px solid rgba(255, 107, 43, 0.28);
+  --card-spine: #FF6B2B;
+  --card-spine-w: 3px;
+  --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.40);
+  --card-text: #FFFFFF;
+  --card-text-muted: #BEB4AA;
+  --card-accent: #FF834A;
+  --card-hairline: rgba(255, 120, 61, 0.18);
+  --card-hover: rgba(255, 107, 43, 0.09);
+  --checkbox-ring: #FF945E;
+  --checkbox-check: #131211;
+
+  --t-neutral-bg: #23201D;
+  --t-accent-bg: #322118;
+
+  --dialog-bg: #1C1917;
+  --dialog-border: rgba(255, 107, 43, 0.36);
+  --tip-bg: #F5F2EB;
+  --tip-ink: #131211;
+  --primary-bg: #FF783D;
+  --primary-ink: #131211;
+  --warning: #FFD28A;
+  --warning-bg: rgba(255, 196, 87, 0.16);
+  --destructive: #FF767D;
+  --destructive-soft: rgba(255, 118, 125, 0.16);
+}
+
+:root[data-theme="forest-pine"] {
+  color-scheme: dark;
+  --win-bg: #0D1F1A;
+  --win-wash: radial-gradient(circle at 80% 0%, rgba(190, 242, 100, 0.11) 0%, transparent 55%);
+  --win-border: 1.5px solid rgba(163, 230, 53, 0.52);
+  --top-edge-h: 2px;
+  --top-edge-bg: linear-gradient(90deg, rgba(190, 242, 100, 0.22), #BEF264, rgba(134, 239, 172, 0.22));
+  --top-edge-glow: 0 1px 10px rgba(190, 242, 100, 0.38);
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #D0E7DF;
+  --text-muted: #98BDB0;
+  --accent: #BEF264;
+  --accent-soft: rgba(190, 242, 100, 0.16);
+  --hairline: rgba(190, 242, 100, 0.14);
+  --seg-bg: rgba(255, 255, 255, 0.08);
+  --seg-active: #1A3C32;
+
+  --card-bg: #132B24;
+  --card-header-bg: rgba(190, 242, 100, 0.06);
+  --card-border: 1px solid rgba(190, 242, 100, 0.24);
+  --card-spine: #BEF264;
+  --card-spine-w: 2.5px;
+  --card-shadow: 0 10px 26px rgba(4, 15, 11, 0.44);
+  --card-text: #FFFFFF;
+  --card-text-muted: #A8CCBF;
+  --card-accent: #BEF264;
+  --card-hairline: rgba(190, 242, 100, 0.15);
+  --card-hover: rgba(190, 242, 100, 0.08);
+  --checkbox-ring: #9AF4B8;
+  --checkbox-check: #0D1F1A;
+
+  --t-neutral-bg: #16332A;
+  --t-accent-bg: #1E4234;
+
+  --dialog-bg: #132B24;
+  --dialog-border: rgba(190, 242, 100, 0.32);
+  --tip-bg: #F0F7F4;
+  --tip-ink: #0D1F1A;
+  --primary-bg: #BEF264;
+  --primary-ink: #0D1F1A;
+  --warning: #FDE68A;
+  --warning-bg: rgba(253, 230, 138, 0.16);
+  --destructive: #FCA5A5;
+  --destructive-soft: rgba(252, 165, 165, 0.16);
+}
+
+:root[data-theme="espresso-gold"] {
+  color-scheme: dark;
+  --win-bg: #1E1512;
+  --win-wash: linear-gradient(180deg, rgba(245, 158, 11, 0.15) 0%, transparent 180px);
+  --win-border: 1.5px solid rgba(245, 176, 98, 0.56);
+  --top-edge-h: 2px;
+  --top-edge-bg: linear-gradient(90deg, rgba(245, 176, 98, 0.22), #F5B062, rgba(245, 176, 98, 0.22));
+  --top-edge-glow: 0 1px 12px rgba(245, 176, 98, 0.38);
+
+  --text-primary: #FFFBF6;
+  --text-secondary: #E3D3C4;
+  --text-muted: #B9A390;
+  --accent: #F7B970;
+  --accent-soft: rgba(245, 176, 98, 0.17);
+  --hairline: rgba(245, 196, 140, 0.15);
+  --seg-bg: rgba(255, 240, 220, 0.08);
+  --seg-active: #382821;
+
+  --card-bg: #291D18;
+  --card-header-bg: rgba(245, 176, 98, 0.075);
+  --card-border: 1px solid rgba(245, 176, 98, 0.28);
+  --card-spine: #F5B062;
+  --card-spine-w: 2.5px;
+  --card-shadow: 0 10px 26px rgba(10, 5, 2, 0.45);
+  --card-text: #FFFBF6;
+  --card-text-muted: #C8B4A1;
+  --card-accent: #FBC338;
+  --card-hairline: rgba(245, 176, 98, 0.18);
+  --card-hover: rgba(245, 176, 98, 0.09);
+  --checkbox-ring: #F7B970;
+  --checkbox-check: #1E1512;
+
+  --t-neutral-bg: #2F221C;
+  --t-accent-bg: #3F2B1F;
+
+  --dialog-bg: #291D18;
+  --dialog-border: rgba(245, 176, 98, 0.36);
+  --tip-bg: #F7EFE6;
+  --tip-ink: #1E1512;
+  --primary-bg: #F5B062;
+  --primary-ink: #1E1512;
+  --warning: #FDE68A;
+  --warning-bg: rgba(253, 230, 138, 0.16);
+  --destructive: #FF858A;
+  --destructive-soft: rgba(255, 133, 138, 0.16);
+}
+
+:root[data-theme="obsidian-paper"] {
+  color-scheme: dark;
+  --win-bg: #19181A;
+  --win-wash: radial-gradient(circle at 50% 0%, rgba(232, 213, 181, 0.08) 0%, transparent 50%);
+  --win-border: 1.5px solid rgba(232, 213, 181, 0.44);
+  --top-edge-h: 0px;
+  --top-edge-bg: transparent;
+  --top-edge-glow: none;
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #D8D0C4;
+  --text-muted: #ABA296;
+  --accent: #EBD9BA;
+  --accent-soft: rgba(232, 213, 181, 0.17);
+  --hairline: rgba(232, 213, 181, 0.13);
+  --seg-bg: rgba(255, 255, 255, 0.08);
+  --seg-active: #302E33;
+
+  /* Isolated low-glare warm rice-paper sticky card with crisp dark ink */
+  --card-bg: #EDE4D5;
+  --card-header-bg: #E4D9C6;
+  --card-border: 1px solid rgba(255, 250, 240, 0.60);
+  --card-spine: #C84B1F;
+  --card-spine-w: 3.5px;
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 12px 28px rgba(0, 0, 0, 0.48);
+  --card-text: #14110E;
+  --card-text-muted: #52493F;
+  --card-accent: #C84B1F;
+  --card-hairline: rgba(20, 17, 14, 0.13);
+  --card-hover: rgba(20, 17, 14, 0.06);
+  --checkbox-ring: #7C7163;
+  --checkbox-check: #FAF6F0;
+
+  --t-neutral-bg: #262529;
+  --t-accent-bg: #322C27;
+
+  --dialog-bg: #232126;
+  --dialog-border: rgba(232, 213, 181, 0.34);
+  --tip-bg: #EDE4D5;
+  --tip-ink: #14110E;
+  --primary-bg: #EBD9BA;
+  --primary-ink: #19181A;
+  --warning: #FFD28A;
+  --warning-bg: rgba(255, 196, 87, 0.16);
+  --destructive: #FF858A;
+  --destructive-soft: rgba(255, 133, 138, 0.16);
+}

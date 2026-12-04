@@ -1,14 +1,112 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const send = (op, payload = {}) => window.webkit.messageHandlers.axis.postMessage({op, ...payload});
+
+const THEME_GROUPS = [
+  {
+    label: '高醒目浅色',
+    items: [
+      {id: 'warm-paper', name: 'Warm Paper', swatch: '#C84B1F'},
+      {id: 'sage-mist', name: 'Sage Mist', swatch: '#186A45'},
+      {id: 'latte-cream', name: 'Latte Cream', swatch: '#A95610'},
+      {id: 'studio-slate', name: 'Studio Slate', swatch: '#303642'}
+    ]
+  },
+  {
+    label: '高醒目暗黑',
+    items: [
+      {id: 'signal-amber', name: 'Signal Amber', swatch: '#FF6B2B'},
+      {id: 'forest-pine', name: 'Forest Pine', swatch: '#BEF264'},
+      {id: 'espresso-gold', name: 'Espresso Gold', swatch: '#F5B062'},
+      {id: 'obsidian-paper', name: 'Obsidian Paper', swatch: '#EDE4D5'}
+    ]
+  }
+];
+
 function options(groups, selected) {
   return groups.map(g => { const o = node('option',categoryName(g)); o.value = g; o.selected = g === selected; return o; });
 }
 const dimensions = ['长期打磨的手艺','当前重点补齐的能力','学习方式','内容生产方式','反馈机制','长期事业'];
 let state, editing, editSource, editRevision, logView = false, confirmDelete = false, busy = false;
-const media = matchMedia('(prefers-color-scheme: dark)');
-function theme() { document.documentElement.dataset.theme = state?.theme === 'system' ? (media.matches ? 'dark' : 'light') : state?.theme; }
-media.addEventListener('change',theme);
+let appliedCustomKeys = [];
+
+function applyTheme(themeId, customTheme) {
+  const root = document.documentElement;
+  for(const k of appliedCustomKeys) root.style.removeProperty(k);
+  appliedCustomKeys = [];
+  if(themeId === 'custom' && customTheme && customTheme.tokens) {
+    root.dataset.theme = customTheme.mode === 'light' ? 'warm-paper' : 'signal-amber';
+    for(const [k, v] of Object.entries(customTheme.tokens)) {
+      if(k.startsWith('--')) {
+        root.style.setProperty(k, String(v));
+        appliedCustomKeys.push(k);
+      }
+    }
+  } else {
+    root.dataset.theme = themeId || 'warm-paper';
+  }
+  renderThemeMenu(themeId || 'warm-paper', customTheme);
+}
+
+function renderThemeMenu(activeId, customTheme) {
+  const menu = $('themeMenu');
+  menu.replaceChildren();
+  THEME_GROUPS.forEach((group, idx) => {
+    if(idx > 0) { const sep = node('div',''); sep.className = 'theme-sep'; menu.append(sep); }
+    const heading = node('div', t(group.label));
+    heading.className = 'theme-group-label';
+    menu.append(heading);
+    for(const item of group.items) {
+      const btn = node('button','');
+      btn.type = 'button';
+      btn.className = 'theme-option';
+      btn.setAttribute('role', 'menuitemradio');
+      btn.setAttribute('aria-checked', String(activeId === item.id));
+      const chk = node('span', activeId === item.id ? '✓' : ''); chk.className = 'opt-check';
+      const sw = node('span',''); sw.className = 'opt-swatch'; sw.style.background = item.swatch;
+      const nm = node('span', item.name); nm.className = 'opt-name';
+      btn.append(chk, sw, nm);
+      btn.onclick = () => { closeThemeMenu(); send('setTheme', {theme: item.id}); };
+      menu.append(btn);
+    }
+  });
+  const sep = node('div',''); sep.className = 'theme-sep'; menu.append(sep);
+  if(customTheme) {
+    const btn = node('button','');
+    btn.type = 'button';
+    btn.className = 'theme-option';
+    const chk = node('span', activeId === 'custom' ? '✓' : ''); chk.className = 'opt-check';
+    const sw = node('span',''); sw.className = 'opt-swatch'; sw.style.background = customTheme.tokens?.['--accent'] || 'var(--accent)';
+    const nm = node('span', customTheme.name || t('自定义主题')); nm.className = 'opt-name';
+    btn.append(chk, sw, nm);
+    btn.onclick = () => { closeThemeMenu(); send('setTheme', {theme: 'custom'}); };
+    menu.append(btn);
+  }
+  const imp = node('button','');
+  imp.type = 'button';
+  imp.className = 'theme-option';
+  const sp = node('span','+'); sp.className = 'opt-check';
+  const nm = node('span', t('导入主题…')); nm.className = 'opt-name';
+  imp.append(sp, nm);
+  imp.onclick = () => { closeThemeMenu(); send('importTheme'); };
+  menu.append(imp);
+}
+
+function closeThemeMenu() {
+  $('themeMenu').hidden = true;
+  $('themeBtn').setAttribute('aria-expanded', 'false');
+}
+
+$('themeBtn').onclick = e => {
+  e.stopPropagation();
+  const next = $('themeMenu').hidden;
+  $('themeMenu').hidden = !next;
+  $('themeBtn').setAttribute('aria-expanded', String(next));
+};
+document.addEventListener('click', e => {
+  if(!$('themeMenu').hidden && !e.target.closest('.theme-picker')) closeThemeMenu();
+});
+
 function node(tag, text) { const el = document.createElement(tag); el.textContent = text; return el; }
 function pressed(id,on) { $(id).setAttribute('aria-pressed',on); }
 function notice(message) { if($('editor').open) $('editStatus').textContent = message + ' ' + t('关闭后可重新打开编辑。'); if($('settings').open) $('settingsError').textContent = message; busy = false; $('message').hidden = false; $('message').textContent = message; }
@@ -25,13 +123,60 @@ function change(op,payload,revision = state.revision) {
   busy = true;
   send(op,{revision,sourceID:($('editor').open || $('settings').open) ? editSource : state.sourceID,...payload});
 }
+let tipTimer = null, tipHideTimer = null, tipTarget = null, tipX = 0, tipY = 0;
+function hideTip() {
+  clearTimeout(tipTimer);
+  clearTimeout(tipHideTimer);
+  tipTimer = null;
+  tipHideTimer = null;
+  tipTarget = null;
+  $('hoverTip').classList.remove('show');
+}
+function placeTip(x, y) {
+  const tip = $('hoverTip');
+  const pad = 10;
+  const w = tip.offsetWidth || 160;
+  const h = tip.offsetHeight || 28;
+  const left = Math.min(Math.max(pad, x - w / 2), window.innerWidth - w - pad);
+  const top = y - h - 14 < pad ? y + 16 : y - h - 14;
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+}
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-tip]');
+  if(!el) { hideTip(); return; }
+  if(el === tipTarget) return;
+  hideTip();
+  tipTarget = el;
+  tipX = e.clientX; tipY = e.clientY;
+  tipTimer = setTimeout(() => {
+    if(!tipTarget || !document.body.contains(tipTarget)) return;
+    const tip = $('hoverTip');
+    tip.textContent = tipTarget.dataset.tip;
+    placeTip(tipX, tipY);
+    tip.classList.add('show');
+    tipHideTimer = setTimeout(() => {
+      tip.classList.remove('show');
+      tipHideTimer = null;
+    }, 5000);
+  }, 420);
+});
+document.addEventListener('mousemove', e => {
+  tipX = e.clientX; tipY = e.clientY;
+  if($('hoverTip').classList.contains('show')) placeTip(tipX, tipY);
+});
+document.addEventListener('mousedown', hideTip);
+document.addEventListener('scroll', hideTip, true);
+document.addEventListener('mouseleave', hideTip);
+
 function editable(block, open) {
-  block.title = t('双击编辑，或聚焦后按 F2');
+  block.dataset.tip = t('双击编辑，或聚焦后按 F2');
   block.tabIndex = 0;
   block.classList.add('editable');
   block.ondblclick = event => {
     if(event.target.closest('button,input,select,textarea,a,label,form')) return;
     event.stopPropagation();
+    hideTip();
     if(state && !busy) open();
   };
   block.onkeydown = event => {
@@ -39,6 +184,7 @@ function editable(block, open) {
     if(event.key !== 'Enter' && event.key !== 'F2') return;
     event.preventDefault();
     event.stopPropagation();
+    hideTip();
     if(state && !busy) open();
   };
 }
@@ -47,24 +193,49 @@ function actions() {
   $('todo').hidden = logView; $('log').hidden = !logView;
   $('tasks').replaceChildren();
   const ungrouped = state.tasks.some(t=>t.group === '待分类') ? ['待分类'] : [];
-  for(const group of new Set([...ungrouped,...state.categories,...state.tasks.map(t => t.group)])) {
+  const allGroups = [...new Set([...ungrouped,...state.categories,...state.tasks.map(t => t.group)])];
+  const emptyGroups = [];
+  for(const group of allGroups) {
     const items = state.tasks.filter(t => t.group === group);
+    if(!items.length) {
+      emptyGroups.push(group);
+      continue;
+    }
     const category = node('section','');
     category.className = 'category-block';
     editable(category, () => manageCategory(group));
-    category.append(node('h3',categoryName(group)));
+    const head = node('div',''); head.className = 'category-head';
+    const count = node('span', String(items.length)); count.className = 'cat-count';
+    head.append(node('h3', categoryName(group)), count);
+    category.append(head);
     $('tasks').append(category);
-    if(!items.length) { const p = node('p',t('暂无待办事项')); p.className = 'empty'; category.append(p); }
     for(const task of items) {
       const row = node('div',''); row.className = 'row';
       const box = document.createElement('input'); box.type = 'checkbox'; box.checked = task.checked;
       box.setAttribute('aria-label',t('完成并归档')+' '+task.text);
-      box.onchange = () => { box.checked = task.checked; change('done',{line:task.line}); };
+      box.onchange = () => {
+        if(busy) { box.checked = task.checked; return; }
+        box.checked = true;
+        row.classList.add('completing');
+        setTimeout(() => change('done',{line:task.line}), 200);
+      };
       const more = node('button','···'); more.title = t('编辑、排序或删除'); more.setAttribute('aria-label',more.title+' '+task.text);
       more.onclick = () => edit(task,items);
       editable(row, () => edit(task,items));
       row.append(box,node('span',task.text),more); category.append(row);
     }
+  }
+  if(emptyGroups.length) {
+    const strip = node('div',''); strip.className = 'empty-categories';
+    for(const group of emptyGroups) {
+      const chip = node('button', categoryName(group) + ' · 0');
+      chip.type = 'button';
+      chip.className = 'empty-chip';
+      chip.title = t('管理分类');
+      chip.onclick = () => { if(state && !busy) manageCategory(group); };
+      strip.append(chip);
+    }
+    $('tasks').append(strip);
   }
   const previous = $('dates').value;
   const dates = [...new Set(state.logs.map(t=>t.stamp.slice(0,10)).concat(state.today))].sort().reverse();
@@ -78,41 +249,136 @@ function records() {
   if(!items.length) $('records').append(node('small',t('当天还没有完成记录')));
   for(const record of items) {
     const row = node('div',''); row.className = 'row';
-    const undo = node('button',t('撤销')); undo.onclick = () => change('undo',{line:record.line});
-    editable(row, () => edit(record,[]));
-    row.append(node('small',record.stamp.slice(11)+' · '+categoryName(record.group)),node('span',record.text),undo);
+    if(record.line >= 0) {
+      const undo = node('button',t('撤销')); undo.onclick = () => change('undo',{line:record.line});
+      editable(row, () => edit(record,[]));
+      row.append(node('small',record.stamp.slice(11)+' · '+categoryName(record.group)),node('span',record.text),undo);
+    } else {
+      const badge = node('span',t('已归档')); badge.className = 'archived-badge';
+      row.append(node('small',record.stamp.slice(11)+' · '+categoryName(record.group)),node('span',record.text),badge);
+    }
     $('records').append(row);
   }
 }
 function render(next) {
   if($('daily').inert) $('message').hidden = true;
-  state = next; setLanguage(next.language); theme(); $('daily').inert = false;
+  state = next; setLanguage(next.language); applyTheme(next.theme, next.customTheme); $('daily').inert = false;
   const f = next.fields;
   const field = key => f[key] || t('待设定');
   $('north').textContent = f['主轴标题'] || f['长期事业'] || t('长期主轴');
-  $('wide').textContent = field('知识广度'); $('deep').textContent = f['纵向能力'] || field('长期打磨的手艺');
-  $('focus').textContent = t('当前突破口')+' · '+field('当前重点补齐的能力');
-  $('directions').replaceChildren(...next.directions.map(t=>node('li',t)));
+  $('wide').textContent = field('知识广度');
+  const deepVal = f['纵向能力'] || field('长期打磨的手艺');
+  $('deep').textContent = deepVal;
+  const focusVal = field('当前重点补齐的能力');
+  $('focus').textContent = t('当前突破口') + ' · ' + focusVal;
+  $('tSummary').textContent = [f['当前重点补齐的能力'], f['纵向能力'] || f['长期打磨的手艺']].filter(Boolean).join(' · ');
+  $('dimSummary').textContent = t('6 项');
+  $('directions').replaceChildren(...next.directions.map(d=>node('li',d)));
   $('dimensions').replaceChildren(...dimensions.map(k=>{ const div = node('div',''); div.append(node('dt',t(k)),node('dd',field(k))); return div; }));
-  $('goal').textContent = f['阶段目标'] || t('尚未设定阶段目标');
+
+  const hasGoal = Boolean((f['阶段目标'] || '').trim());
+  $('goal').textContent = hasGoal ? f['阶段目标'] : t('+ 设定阶段目标');
+  $('goalBtn').classList.toggle('is-empty', !hasGoal);
   const ratio = /^(\d+)\s*\/\s*(\d+)$/.exec(f['进度'] || '');
   $('ratio').textContent = f['进度'] || ''; $('missionTrack').hidden = !ratio;
   if(ratio) $('missionTrack').firstChild.style.width = Math.min(100,100*Number(ratio[1])/Math.max(1,Number(ratio[2])))+'%';
-  $('miniFocus').textContent = field('当前重点补齐的能力'); $('miniGoal').textContent = f['阶段目标'] || f['反馈机制'] || '';
-  $('minimal').hidden = !next.compact; $('strategy').hidden = next.compact;
-  $('dailyLoop').hidden = next.compact;
+
+  $('miniFocus').textContent = focusVal; $('miniGoal').textContent = f['阶段目标'] || f['反馈机制'] || '';
+  $('minimal').hidden = !next.compact;
+  $('strategy').hidden = next.compact;
+  $('reference').hidden = next.compact;
   pressed('compact',next.compact); pressed('full',!next.compact); pressed('pin',next.pinned);
+
   const done = next.logs.filter(t=>t.stamp.startsWith(next.today)).length;
   const total = done+next.tasks.length;
-  $('count').textContent = done+'/'+total+' '+t('已完成'); $('progress').style.width = (total ? done/total*100 : 0)+'%';
+  $('count').textContent = done+'/'+total;
+  $('progress').style.width = (total ? done/total*100 : 0)+'%';
   $('file').textContent = next.file; $('key').textContent = next.key;
   $('category').replaceChildren(...options(next.categories,$('category').value));
+
   const loop = next.hasLoop ? next.loop : ['学习','实践','反馈','认知升级'].map(t);
   $('loopSteps').replaceChildren(...loop.map(v=>node('li',v)));
+  $('loopSummary').textContent = loop.slice(0,2).join(' → ') + (loop.length > 2 ? '…' : '');
   $('miniDetail').hidden = !$('miniGoal').textContent;
   actions();
-  for(const block of document.querySelectorAll('.editable')) block.title = t('双击编辑，或聚焦后按 F2');
+  for(const block of document.querySelectorAll('.editable')) block.dataset.tip = t('双击编辑，或聚焦后按 F2');
+  if(next.sourcePath) $('obPath').textContent = next.sourcePath;
+  if(next.archivePath) $('obArchivePath').textContent = next.archivePath;
+  if(next.showOnboarding && !$('onboarding').open && !$('editor').open && !$('settings').open) {
+    $('onboarding').showModal();
+  }
 }
+window.openOnboarding = info => {
+  if(typeof info === 'string') { $('obPath').textContent = info; }
+  else if(info) {
+    if(info.sourcePath) $('obPath').textContent = info.sourcePath;
+    if(info.archivePath) $('obArchivePath').textContent = info.archivePath;
+  }
+  if(!$('onboarding').open) $('onboarding').showModal();
+};
+$('obChoose').onclick = () => {
+  $('onboarding').close();
+  send('completeOnboarding');
+  send('choose');
+};
+$('obChooseArchive').onclick = () => {
+  send('chooseArchive');
+};
+$('obStart').onclick = () => {
+  $('onboarding').close();
+  send('completeOnboarding');
+};
+
+const CARBON_KEYS = {
+  KeyA:[0,'A'],KeyS:[1,'S'],KeyD:[2,'D'],KeyF:[3,'F'],KeyH:[4,'H'],KeyG:[5,'G'],KeyZ:[6,'Z'],KeyX:[7,'X'],KeyC:[8,'C'],KeyV:[9,'V'],
+  KeyB:[11,'B'],KeyQ:[12,'Q'],KeyW:[13,'W'],KeyE:[14,'E'],KeyR:[15,'R'],KeyY:[16,'Y'],KeyT:[17,'T'],
+  Digit1:[18,'1'],Digit2:[19,'2'],Digit3:[20,'3'],Digit4:[21,'4'],Digit6:[22,'6'],Digit5:[23,'5'],Equal:[24,'='],Digit9:[25,'9'],Digit7:[26,'7'],Minus:[27,'-'],Digit8:[28,'8'],Digit0:[29,'0'],
+  BracketRight:[30,']'],KeyO:[31,'O'],KeyU:[32,'U'],BracketLeft:[33,'['],KeyI:[34,'I'],KeyP:[35,'P'],Enter:[36,'↩'],KeyL:[37,'L'],KeyJ:[38,'J'],Quote:[39,"'"],KeyK:[40,'K'],Semicolon:[41,';'],Backslash:[42,'\\'],Comma:[43,','],Slash:[44,'/'],KeyN:[45,'N'],KeyM:[46,'M'],Period:[47,'.'],Tab:[48,'⇥'],Space:[49,'Space'],Backquote:[50,'`'],
+  F5:[96,'F5'],F6:[97,'F6'],F7:[98,'F7'],F3:[99,'F3'],F8:[100,'F8'],F9:[101,'F9'],F11:[103,'F11'],F10:[109,'F10'],F12:[111,'F12'],F4:[118,'F4'],F2:[120,'F2'],F1:[122,'F1']
+};
+let pendingHotKey = null;
+function openShortcutDialog(currentLabel) {
+  pendingHotKey = null;
+  $('shortcutCapture').textContent = currentLabel || t('请直接按下快捷键组合…');
+  $('shortcutError').textContent = '';
+  $('shortcutSave').disabled = true;
+  if(!$('shortcutDialog').open) $('shortcutDialog').showModal();
+  $('shortcutCapture').focus();
+}
+window.openShortcutRecorder = openShortcutDialog;
+$('key').onclick = () => openShortcutDialog(state?.key);
+$('shortcutCapture').addEventListener('keydown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  if(['Control','Alt','Shift','Meta'].includes(e.key)) return;
+  const mapped = CARBON_KEYS[e.code];
+  if(!mapped) {
+    $('shortcutError').textContent = t('暂不支持该按键，请使用字母、数字、空格或功能键。');
+    return;
+  }
+  let mods = 0;
+  const parts = [];
+  if(e.ctrlKey) { mods |= 4096; parts.push('⌃'); }
+  if(e.altKey) { mods |= 2048; parts.push('⌥'); }
+  if(e.shiftKey) { mods |= 512; parts.push('⇧'); }
+  if(e.metaKey) { mods |= 256; parts.push('⌘'); }
+  if(!mods) {
+    $('shortcutError').textContent = t('请至少按住一个修饰键（⌃ ⌥ ⇧ ⌘）。');
+    return;
+  }
+  parts.push(mapped[1]);
+  const labelText = parts.join(' ');
+  pendingHotKey = {keyCode: mapped[0], modifiers: mods, label: labelText};
+  $('shortcutCapture').textContent = labelText;
+  $('shortcutError').textContent = '';
+  $('shortcutSave').disabled = false;
+});
+$('shortcutCancel').onclick = () => $('shortcutDialog').close();
+$('shortcutSave').onclick = () => {
+  if(!pendingHotKey) return;
+  $('shortcutDialog').close();
+  send('setCustomHotKey', pendingHotKey);
+};
 function edit(task,siblings) {
   editing = task; editSource = state.sourceID; $('editStatus').textContent = ''; editRevision = state.revision; confirmDelete = false; $('delete').textContent = t('删除');
   $('itemTitle').textContent = t(task.stamp ? '编辑完成记录' : '编辑行动');
@@ -123,9 +389,14 @@ function edit(task,siblings) {
   $('editor').showModal();
 }
 for(const k of ['pin','compact','full','source']) $(k).onclick = () => send(k);
+document.querySelector('header').addEventListener('mousedown', e => {
+  if(e.button !== 0 || e.target.closest('button,input,select,a,.theme-menu')) return;
+  send('drag');
+});
 $('todoTab').onclick = () => { logView = false; actions(); };
 $('logTab').onclick = () => { logView = true; actions(); };
 $('dates').onchange = records;
+$('goalBtn').onclick = () => { if(state && !busy) editSection('阶段目标'); };
 $('add').onsubmit = e => { e.preventDefault(); if($('entry').value.trim()) change('add',{text:$('entry').value,group:$('category').value}); };
 $('editForm').onsubmit = e => { e.preventDefault(); change(editing.stamp ? 'editLog' : 'edit',{text:$('editText').value,group:$('editGroup').value,line:editing.line},editRevision); };
 for(const k of ['up','down']) $(k).onclick = () => change(k,{line:editing.line},editRevision);
