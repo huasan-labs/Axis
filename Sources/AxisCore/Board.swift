@@ -152,6 +152,10 @@ public struct Board {
         case "done":
             guard let t else { throw BoardError.input }
             insertThenRemove("- [x] " + stamp + " · " + t.group + " · " + t.text,section:"完成记录",group:nil,line:line)
+        case "editLog":
+            guard let record = logs.first(where: { $0.line == line }), !title.isEmpty,
+                  group == record.group || categories.contains(group) else { throw BoardError.input }
+            lines[line] = "- [x] " + record.stamp + " · " + group + " · " + title
         case "undo":
             guard let l = logs.first(where: { $0.line == line }) else { throw BoardError.input }
             insertThenRemove("- [ ] " + l.text,section:"今日待办",group:l.group,line:line)

@@ -25,6 +25,23 @@ function change(op,payload,revision = state.revision) {
   busy = true;
   send(op,{revision,sourceID:($('editor').open || $('settings').open) ? editSource : state.sourceID,...payload});
 }
+function editable(block, open) {
+  block.title = t('双击编辑，或聚焦后按 F2');
+  block.tabIndex = 0;
+  block.classList.add('editable');
+  block.ondblclick = event => {
+    if(event.target.closest('button,input,select,textarea,a,label,form')) return;
+    event.stopPropagation();
+    if(state && !busy) open();
+  };
+  block.onkeydown = event => {
+    if(event.target !== block && !(event.target.tagName === 'SUMMARY' && event.key === 'F2')) return;
+    if(event.key !== 'Enter' && event.key !== 'F2') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(state && !busy) open();
+  };
+}
 function actions() {
   pressed('todoTab',!logView); pressed('logTab',logView);
   $('todo').hidden = logView; $('log').hidden = !logView;
@@ -32,8 +49,12 @@ function actions() {
   const ungrouped = state.tasks.some(t=>t.group === '待分类') ? ['待分类'] : [];
   for(const group of new Set([...ungrouped,...state.categories,...state.tasks.map(t => t.group)])) {
     const items = state.tasks.filter(t => t.group === group);
-    $('tasks').append(node('h3',categoryName(group)));
-    if(!items.length) { const p = node('p',t('暂无待办事项')); p.className = 'empty'; $('tasks').append(p); }
+    const category = node('section','');
+    category.className = 'category-block';
+    editable(category, () => manageCategory(group));
+    category.append(node('h3',categoryName(group)));
+    $('tasks').append(category);
+    if(!items.length) { const p = node('p',t('暂无待办事项')); p.className = 'empty'; category.append(p); }
     for(const task of items) {
       const row = node('div',''); row.className = 'row';
       const box = document.createElement('input'); box.type = 'checkbox'; box.checked = task.checked;
@@ -41,7 +62,8 @@ function actions() {
       box.onchange = () => { box.checked = task.checked; change('done',{line:task.line}); };
       const more = node('button','···'); more.title = t('编辑、排序或删除'); more.setAttribute('aria-label',more.title+' '+task.text);
       more.onclick = () => edit(task,items);
-      row.append(box,node('span',task.text),more); $('tasks').append(row);
+      editable(row, () => edit(task,items));
+      row.append(box,node('span',task.text),more); category.append(row);
     }
   }
   const previous = $('dates').value;
@@ -57,6 +79,7 @@ function records() {
   for(const record of items) {
     const row = node('div',''); row.className = 'row';
     const undo = node('button',t('撤销')); undo.onclick = () => change('undo',{line:record.line});
+    editable(row, () => edit(record,[]));
     row.append(node('small',record.stamp.slice(11)+' · '+categoryName(record.group)),node('span',record.text),undo);
     $('records').append(row);
   }
@@ -86,10 +109,14 @@ function render(next) {
   $('category').replaceChildren(...options(next.categories,$('category').value));
   const loop = next.hasLoop ? next.loop : ['学习','实践','反馈','认知升级'].map(t);
   $('loopSteps').replaceChildren(...loop.map(v=>node('li',v)));
+  $('miniDetail').hidden = !$('miniGoal').textContent;
   actions();
+  for(const block of document.querySelectorAll('.editable')) block.title = t('双击编辑，或聚焦后按 F2');
 }
 function edit(task,siblings) {
   editing = task; editSource = state.sourceID; $('editStatus').textContent = ''; editRevision = state.revision; confirmDelete = false; $('delete').textContent = t('删除');
+  $('itemTitle').textContent = t(task.stamp ? '编辑完成记录' : '编辑行动');
+  $('editor').querySelector('.tools').hidden = Boolean(task.stamp);
   $('editText').value = task.text;
   $('editGroup').replaceChildren(...options([...new Set([...state.categories,task.group])],task.group));
   $('editGroup').value = task.group; $('up').disabled = siblings[0] === task; $('down').disabled = siblings.at(-1) === task;
@@ -100,7 +127,7 @@ $('todoTab').onclick = () => { logView = false; actions(); };
 $('logTab').onclick = () => { logView = true; actions(); };
 $('dates').onchange = records;
 $('add').onsubmit = e => { e.preventDefault(); if($('entry').value.trim()) change('add',{text:$('entry').value,group:$('category').value}); };
-$('editForm').onsubmit = e => { e.preventDefault(); change('edit',{text:$('editText').value,group:$('editGroup').value,line:editing.line},editRevision); };
+$('editForm').onsubmit = e => { e.preventDefault(); change(editing.stamp ? 'editLog' : 'edit',{text:$('editText').value,group:$('editGroup').value,line:editing.line},editRevision); };
 for(const k of ['up','down']) $(k).onclick = () => change(k,{line:editing.line},editRevision);
 $('delete').onclick = () => { if(confirmDelete) change('delete',{line:editing.line},editRevision); else { confirmDelete = true; $('delete').textContent = t('确认删除'); } };
 $('cancel').onclick = () => $('editor').close();
@@ -120,28 +147,31 @@ function beginSettings(section) {
   $('settingsFields').replaceChildren();
   $('settingsError').textContent = '';
 }
-for(const button of document.querySelectorAll('[data-section]')) {
-  button.onclick = () => {
-    const section = button.dataset.section;
-    beginSettings(section);
-    if(state.sectionFields[section]) {
-      for(const key of state.sectionFields[section]) {
-        const input = document.createElement('input');
-        input.dataset.field = key;
-        input.value = state.fields[key] ?? '';
-        settingField(key,input);
-      }
-    } else {
-      const area = document.createElement('textarea');
-      const values = section === '中长期方向' ? state.directions :
-        (state.hasLoop ? state.loop : ['学习','实践','反馈','认知升级'].map(t));
-      area.value = values.join('\n');
-      settingField('每行一项',area);
+function editSection(section) {
+  beginSettings(section);
+  if(state.sectionFields[section]) {
+    for(const key of state.sectionFields[section]) {
+      const input = document.createElement('input');
+      input.dataset.field = key;
+      input.value = state.fields[key] ?? '';
+      settingField(key,input);
     }
-    $('settings').showModal();
-  };
+  } else {
+    const area = document.createElement('textarea');
+    const values = section === '中长期方向' ? state.directions :
+      (state.hasLoop ? state.loop : ['学习','实践','反馈','认知升级'].map(t));
+    area.value = values.join('\n');
+    settingField('每行一项',area);
+  }
+  $('settings').showModal();
 }
-$('manage').onclick = () => {
+for(const block of document.querySelectorAll('[data-section]')) {
+  editable(block, () => editSection(block.dataset.section));
+}
+editable($('miniDetail'), () => editSection(state.fields['阶段目标'] ? '阶段目标' : '六个维度'));
+editable($('taskHeader'), () => manageCategory());
+editable($('todo'), () => manageCategory());
+function manageCategory(group) {
   beginSettings('管理分类');
   const action = document.createElement('select');
   for(const [op,key] of [['addCategory','新增分类'],['renameCategory','重命名'],['removeCategory','删除']]) {
@@ -162,9 +192,13 @@ $('manage').onclick = () => {
     name.value = action.value === 'renameCategory' ? target.value : '';
     $('settingsError').textContent = '';
   }
+  if(state.categories.includes(group)) {
+    action.value = 'renameCategory';
+    target.value = group;
+  }
   action.onchange = target.onchange = update; update();
   $('settings').showModal();
-};
+}
 $('settingsForm').onsubmit = e => {
   e.preventDefault();
   if(settingsSection === '管理分类') {

@@ -104,6 +104,15 @@ extension BoardTests {
         XCTAssertEqual(b.categories,["learn","publish","Research"])
     }
 
+    func testEditArchivedRowPreservesTimeAndUndo() throws {
+        var b = try Board(Data("## 完成记录\n- [x] 2026-12-04 08:20 · learn · 原任务\n".utf8))
+        _ = try update(&b, "editLog", b.logs[0].line, "已更新 #读书", "build")
+        XCTAssertEqual(b.logs[0].stamp, "2026-12-04 08:20")
+        XCTAssertEqual(b.logs[0].text, "已更新 #读书")
+        _ = try update(&b, "undo", b.logs[0].line)
+        XCTAssertEqual(b.tasks[0].group, "build")
+    }
+
     func testSectionConflictPreservesExternalEdit() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:url) }

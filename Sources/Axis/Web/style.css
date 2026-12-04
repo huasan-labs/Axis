@@ -38,9 +38,9 @@ header{padding:11px 22px;border-bottom:1px solid var(--line);background:var(--to
 
 header { gap: 6px; }
 header nav { margin-right: auto; }
-#language,.edit { background: transparent; color: var(--accent); font-size: 12px; }
+#language { background: transparent; color: var(--accent); font-size: 12px; }
 #strategy > .between { margin-top: 7px; }
-#manage { display: block; margin: 6px 0 0 auto; }
+
 #loopSteps { display:flex; flex-wrap:wrap; gap:6px; list-style:none; padding:0; }
 #loopSteps li { padding:4px 7px; background:var(--soft); border-radius:6px; }
 #loopSteps li:before { content:none; }
@@ -49,3 +49,11 @@ header nav { margin-right: auto; }
 #settings { max-height:85vh; overflow:auto; }
 #settingsError { color:var(--warning); }
 textarea { width:100%; min-height:90px; resize:vertical; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:6px; font:inherit; padding:8px; }
+
+.block { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; }
+.block > :first-child, .category-block > :first-child { margin-top: 0; }
+.block > :last-child { margin-bottom: 0; }
+.block > summary { padding: 1px 0; }
+.block .diagram { margin-top: 6px; }
+.category-block { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.editable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
