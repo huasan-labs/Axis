@@ -226,13 +226,13 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         add(label("选择 Markdown 文件…", "Choose Markdown File…"), #selector(choose))
         add(label("选择归档目录…", "Choose Archive Folder…"), #selector(chooseArchiveDir))
         add(label("编辑当前 Markdown…", "Open Markdown in TextEdit…"), #selector(openEditor))
-        add(label("复制 AI Agent 协作提示词", "Copy AI Agent Prompt"), #selector(copyAgentPrompt))
-        add(label("打开 Agent 格式规范 (AXIS-FORMAT.md)", "Open Agent Guide (AXIS-FORMAT.md)"), #selector(openAgentGuide))
+        add(label("复制 AI 生成提示词", "Copy AI Prompt"), #selector(copyAgentPrompt))
+        add(label("打开格式语法说明 (AXIS-FORMAT.md)", "Open Syntax Guide (AXIS-FORMAT.md)"), #selector(openAgentGuide))
         add(label("数据位置与使用引导…", "File Locations & Setup Guide…"), #selector(showOnboardingMenu))
         m.addItem(.separator())
         let themeItem = m.addItem(withTitle: label("主题", "Theme"), action: nil, keyEquivalent: "")
         themeItem.submenu = buildThemeSubmenu()
-        let keyItem = m.addItem(withTitle: label("全局快捷键", "Global Shortcut"), action: nil, keyEquivalent: "")
+        let keyItem = m.addItem(withTitle: label("显示 / 隐藏快捷键", "Show / Hide Shortcut"), action: nil, keyEquivalent: "")
         keyItem.submenu = buildHotKeySubmenu()
         m.addItem(.separator())
         add(label("仅在菜单栏显示（隐藏 Dock 图标）", "Menu Bar Only (Hide Dock Icon)"), #selector(dockMenu(_:)), 0, hideDock ? .on : .off)
@@ -359,11 +359,11 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         item(menu,label("选择 Markdown 文件…","Choose Markdown File…"),#selector(choose),"o")
         item(menu,label("选择归档目录…","Choose Archive Folder…"),#selector(chooseArchiveDir))
         item(menu,label("编辑当前 Markdown…","Open Markdown in TextEdit…"),#selector(openEditor),"e")
-        item(menu,label("复制 AI Agent 协作提示词","Copy AI Agent Prompt"),#selector(copyAgentPrompt))
-        item(menu,label("打开 Agent 格式规范 (AXIS-FORMAT.md)","Open Agent Guide (AXIS-FORMAT.md)"),#selector(openAgentGuide))
+        item(menu,label("复制 AI 生成提示词","Copy AI Prompt"),#selector(copyAgentPrompt))
+        item(menu,label("打开格式语法说明 (AXIS-FORMAT.md)","Open Syntax Guide (AXIS-FORMAT.md)"),#selector(openAgentGuide))
         item(menu,label("数据位置与使用引导…","File Locations & Setup Guide…"),#selector(showOnboardingMenu))
         item(menu,label("显示 / 隐藏","Show / Hide"),#selector(toggle))
-        let keyMenuItem = menu.addItem(withTitle: label("全局快捷键","Global Shortcut"), action: nil, keyEquivalent: "")
+        let keyMenuItem = menu.addItem(withTitle: label("显示 / 隐藏快捷键","Show / Hide Shortcut"), action: nil, keyEquivalent: "")
         keyMenuItem.submenu = buildHotKeySubmenu()
         item(menu,label("仅在菜单栏显示（隐藏 Dock 图标）","Menu Bar Only (Hide Dock Icon)"),#selector(dockMenu(_:)))
         item(menu,label("每天仅首次启动时自动展示","Show on First Launch Each Day"),#selector(dailyMenu(_:)))
@@ -386,25 +386,27 @@ private final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate
         NSWorkspace.shared.open(url)
     }
     @objc func copyAgentPrompt() {
-        let guideText: String = {
-            if let url = Bundle.main.resourceURL?.appendingPathComponent("AXIS-FORMAT.md"),
-               let text = try? String(contentsOf: url, encoding: .utf8) {
-                return text
-            }
-            return ""
-        }()
         let prompt = """
-        请帮我维护我的 Axis 桌面看板文件（本地 Markdown 双向同步）：
-        - 主看板文件路径：\(store.url.path)
-        - 按月归档目录：\(archiveURL.path)
+        请基于我们刚才聊的内容，帮我整理一份适合挂在 macOS 桌面窄浮窗（Axis）里随时扫一眼的精简 Markdown 看板。
 
-        请严格遵循以下 Axis Markdown 格式规范（不要破坏已有 Frontmatter 和其他无关二级标题）：
+        排版与篇幅建议：
+        - 极度精炼、直奔重点，不写长段落，一眼能扫完；
+        - 按内容需要自由选用以下语法即可，不必全部用上：
+          - `# 小标题`：渲染为主题色眉标（如 `# 长期主轴` / `# 今日金句`）
+          - `> 核心一句话`：渲染为醒目大号主字
+          - `## **重点卡片**`：加粗二级标题会渲染为高亮实体主卡（推荐把待办清单放这里，支持 `### 分类` + `- [ ] 单行任务`）
+          - `- 列表项`：简洁要点（支持 `#标签`）
+          - `- 键：值`：连续 2 条以上渲染为左右属性表
+          - `- 阶段目标 [2/4]` 或 `[65%]`：自动渲染为细进度条
+          - ```t-chart``` 代码块：3 行 `广度 / 深度 / 突破口` 渲染为 T 型能力图
+          - ```mermaid``` 代码块：`flowchart LR` 渲染为闭环/流程图
+          - `<details><summary>标题</summary>...</details>`：把低频参考信息折叠收纳
 
-        \(guideText)
+        （如果你是本地 AI Agent，可直接读写我的看板文件：\(store.url.path) ，请保留原有 YAML Frontmatter；如果是网页端对话，直接输出干净的 Markdown 代码块方便我保存即可。）
         """
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)
-        send("toast", label("已复制 AI Agent 协作提示词（含当前文件路径与 AXIS-FORMAT 规范），直接粘贴给 Codex / Claude Code / AGY 即可。", "Copied AI Agent prompt (with file paths & AXIS-FORMAT spec) to clipboard."))
+        send("toast", label("已复制 AI 生成提示词，直接粘贴给 ChatGPT / Gemini / 本地 Agent 即可。", "Copied AI prompt for ChatGPT, Gemini, or local agents."))
     }
     @objc func aboutAxis() {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"

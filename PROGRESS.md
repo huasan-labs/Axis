@@ -92,7 +92,7 @@
 - **开源仓库与双语文档**：在 `huasan-labs` 组织下创建公开仓库 `https://github.com/huasan-labs/Axis`，完成隐私脱敏核查、10 个 GitHub Topics 配置，以及按 `push-github` 规范重写的中英双语 [README.md](README.md) / [README.en.md](README.en.md)（含 Windows 版 Issue 入口，不含收款码）。
 - **Release 与 Homebrew Cask**：发布 `v0.1.1` Release（`Axis-0.1.1.zip` 1.0 MB，验证 `HTTP/2 200`），同步创建并更新 `https://github.com/huasan-labs/homebrew-tap` 的 `Casks/axis.rb`；用户可直接通过 `brew install --cask --no-quarantine huasan-labs/tap/axis` 安装。
 - **下一步接续动作**：
-  1. 开发 **v2.1.0 多窗口支持**：将 `main.swift` 的单窗口逻辑抽离为独立的 `BoardWindowController`，支持 `⌘N` 同时打开多个 `.md` 独立浮窗（各自记忆位置/尺寸/置顶/极简模式，全局快捷键一键全显隐，重启自动恢复）。
+  1. 开发 **v2.1.0 多窗口支持**：将 `main.swift` 的单窗口逻辑抽离为独立的 `BoardWindowController`，支持 `⌘N` 同时打开多个 `.md` 独立浮窗（各自记忆位置/尺寸/置顶/极简模式；显示/隐藏快捷键一键全显隐，同时状态栏与窗口右键支持单独显隐指定窗口；重启自动恢复）。
   2. 为 `README.md` / `README.en.md` 补充 v2.0.0 实机截图。
 
 ## v2.0.0 纯语法驱动自由 Markdown 渲染引擎
