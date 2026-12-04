@@ -26,6 +26,23 @@
 
 ## 快速开始
 
+### 方式一：Homebrew 一行安装（推荐，macOS 13+ Apple Silicon）
+
+```sh
+brew install --cask --no-quarantine huasan-labs/tap/axis
+```
+
+升级与卸载：
+
+```sh
+brew upgrade --cask --no-quarantine huasan-labs/tap/axis
+brew uninstall --cask axis
+```
+
+> 注：当前版本使用本机 ad-hoc 签名（未经过 Apple 付费公证），`--no-quarantine` 参数可避免 macOS Gatekeeper 拦截。
+
+### 方式二：从源码本地构建
+
 需要 **macOS 13+** 与 **Swift 5.9+**（Xcode Command Line Tools），无任何第三方依赖：
 
 ```sh
